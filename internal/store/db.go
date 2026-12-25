@@ -39,6 +39,11 @@ func init() {
 		_, err := app.DB().NewQuery("CREATE TABLE instance AS SELECT lower(hex(randomblob(16))) AS queue_id").Execute()
 		return err
 	}, nil, "1798156803_instance.go")
+	migrations.Register(func(app core.App) error {
+		_, err := app.DB().NewQuery(`ALTER TABLE blobs ADD COLUMN path_retries INTEGER NOT NULL DEFAULT 0;
+			CREATE INDEX pending_paths ON blobs(path_retries,updated) WHERE path_pending=1 AND status='ready'`).Execute()
+		return err
+	}, nil, "1798156804_path_retries.go")
 }
 
 type DB struct {

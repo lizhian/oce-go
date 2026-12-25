@@ -146,7 +146,8 @@ func (e *Engine) recover(ctx context.Context) {
 		if err != nil && !errors.Is(err, queue.ErrFull) {
 			slog.Warn("queue recovery failed", "err", err)
 		}
-		paths, err := e.DB.IDs(ctx, "SELECT id FROM blobs WHERE path_pending=1 AND status='ready' ORDER BY updated LIMIT 20")
+		paths, err := e.DB.IDs(ctx, `SELECT id FROM blobs WHERE path_pending=1 AND status='ready'
+			AND path_retries<? ORDER BY path_retries,updated,id LIMIT 20`, state.Settings.Worker.MaxRetries)
 		if err != nil {
 			continue
 		}
@@ -159,11 +160,13 @@ func (e *Engine) recover(ctx context.Context) {
 				continue
 			}
 			vec, err := state.Models.Embed(ctx, []string{chunking.PathDocument(b.Path)})
-			if err != nil {
-				continue
+			if err == nil {
+				err = e.repairPath(ctx, id, vec[0])
 			}
-			if err := e.repairPath(ctx, id, vec[0]); err != nil {
-				slog.Warn("repair path index", "file_id", id, "err", err)
+			if err != nil && ctx.Err() == nil {
+				_, saveErr := e.DB.Write.ExecContext(ctx, `UPDATE blobs SET path_retries=path_retries+1
+					WHERE id=? AND status='ready' AND path_pending=1`, id)
+				slog.Warn("repair path index", "file_id", id, "err", errors.Join(err, saveErr))
 			}
 		}
 	}
@@ -183,6 +186,6 @@ func (e *Engine) repairPath(ctx context.Context, id int64, v []float32) error {
 	if err = e.Index.Paths.Upsert([]vector.Entry{{ID: "path_" + b.Name, File: id, Vector: v}}); err != nil {
 		return err
 	}
-	_, err = e.DB.Write.ExecContext(ctx, "UPDATE blobs SET path_pending=0 WHERE id=?", id)
+	_, err = e.DB.Write.ExecContext(ctx, "UPDATE blobs SET path_pending=0,path_retries=0 WHERE id=?", id)
 	return err
 }

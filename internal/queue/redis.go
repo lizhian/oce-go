@@ -5,14 +5,19 @@ import (
 	"errors"
 	"slices"
 	"strconv"
+	"sync"
+	"sync/atomic"
 	"time"
 
 	"github.com/redis/go-redis/v9"
 )
 
 type backend struct {
-	client *redis.Client
-	key    string
+	client       *redis.Client
+	key          string
+	claims       sync.RWMutex
+	active       sync.Map
+	disconnected atomic.Bool
 }
 
 func openRedis(ctx context.Context, url, name string) (*backend, error) {
@@ -21,7 +26,10 @@ func openRedis(ctx context.Context, url, name string) (*backend, error) {
 		return nil, errors.New("invalid REDIS_URL")
 	}
 	cfg.ContextTimeoutEnabled = true
-	r := &backend{redis.NewClient(cfg), name}
+	// A blind retry of a blocking pop after losing the reply can claim a
+	// second job. Recover the processing list before the next pop instead.
+	cfg.MaxRetries = -1
+	r := &backend{client: redis.NewClient(cfg), key: name}
 	if err = r.client.Ping(ctx).Err(); err != nil {
 		r.Close()
 		return nil, err
@@ -56,7 +64,19 @@ func (r *backend) Add(ctx context.Context, ids []int64) (int, error) {
 }
 func (r *backend) Take(ctx context.Context) (int64, error) {
 	for ctx.Err() == nil {
+		if r.disconnected.Load() {
+			if err := r.recoverClaims(ctx); err != nil {
+				return 0, err
+			}
+		}
+		r.claims.RLock()
 		v, err := r.client.BRPopLPush(ctx, r.key, r.key+":processing", time.Second).Result()
+		if err == nil {
+			r.active.Store(v, true)
+		} else if !errors.Is(err, redis.Nil) {
+			r.disconnected.Store(true)
+		}
+		r.claims.RUnlock()
 		if errors.Is(err, redis.Nil) {
 			continue
 		}
@@ -67,12 +87,46 @@ func (r *backend) Take(ctx context.Context) (int64, error) {
 	}
 	return 0, ctx.Err()
 }
+
+var returnClaim = redis.NewScript(`
+if redis.call("lrem",KEYS[2],1,ARGV[1]) == 1 then
+ redis.call("rpush",KEYS[1],ARGV[1])
+end
+return 1`)
+
+// The data-directory lock guarantees one set of consumers. After a lost
+// reply only entries not held by a local worker may be handed out again.
+func (r *backend) recoverClaims(ctx context.Context) error {
+	r.claims.Lock()
+	defer r.claims.Unlock()
+	processing := r.key + ":processing"
+	items, err := r.client.LRange(ctx, processing, 0, -1).Result()
+	if err != nil {
+		return err
+	}
+	for _, id := range items {
+		if _, busy := r.active.Load(id); busy {
+			continue
+		}
+		if err := returnClaim.Run(ctx, r.client, []string{r.key, processing}, id).Err(); err != nil {
+			return err
+		}
+	}
+	r.disconnected.Store(false)
+	return nil
+}
+
 func (r *backend) Done(ctx context.Context, id int64) error {
+	r.claims.RLock()
+	defer r.claims.RUnlock()
 	_, err := r.client.TxPipelined(ctx, func(p redis.Pipeliner) error {
 		p.LRem(ctx, r.key+":processing", 1, id)
 		p.SRem(ctx, r.key+":pending", id)
 		return nil
 	})
+	if err == nil {
+		r.active.Delete(strconv.FormatInt(id, 10))
+	}
 	return err
 }
 func (r *backend) Snapshot(ctx context.Context) (int, map[int64]bool, error) {

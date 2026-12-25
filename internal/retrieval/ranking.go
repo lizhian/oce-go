@@ -9,6 +9,7 @@ import (
 	"strings"
 	"unicode/utf8"
 
+	"github.com/lizhian/oce-go/internal/chunking"
 	"github.com/lizhian/oce-go/internal/config"
 	"github.com/lizhian/oce-go/internal/store"
 )
@@ -203,10 +204,6 @@ func selectHits(hits []Hit, c config.Retrieval, kind string) []Hit {
 	return out
 }
 
-// Match str.splitlines() in the upstream formatter without normalizing the
-// contents used to compute blob and chunk identities.
-var newlines = regexp.MustCompile(`\r\n|[\r\n\v\f\x1c-\x1e\x{85}\x{2028}\x{2029}]`)
-
 func Format(hits []Hit) string {
 	var b strings.Builder
 	b.WriteString("The following code sections were retrieved:")
@@ -215,10 +212,7 @@ func Format(hits []Hit) string {
 			b.WriteByte('\n')
 		}
 		fmt.Fprintf(&b, "\nPath: %s\nLines: %d-%d", h.Path, h.Start, h.End)
-		lines := newlines.Split(h.Content, -1)
-		if lines[len(lines)-1] == "" {
-			lines = lines[:len(lines)-1]
-		}
+		lines := chunking.Lines(h.Content)
 		if len(lines) == 0 {
 			b.WriteByte('\n')
 		}

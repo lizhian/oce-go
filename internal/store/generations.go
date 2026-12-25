@@ -41,7 +41,7 @@ func (d *DB) Activate(ctx context.Context, g Generation, rebuilt bool) error {
 			return sql.ErrNoRows
 		}
 		if rebuilt {
-			_, err = tx.ExecContext(ctx, `UPDATE blobs SET status='ready',error='',retries=0,path_pending=0,updated=? WHERE kind='text' AND status!='deleting'`, time.Now().UnixMilli())
+			_, err = tx.ExecContext(ctx, `UPDATE blobs SET status='ready',error='',retries=0,path_pending=0,path_retries=0,updated=? WHERE kind='text' AND status!='deleting'`, time.Now().UnixMilli())
 		}
 		return err
 	})

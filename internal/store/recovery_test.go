@@ -83,3 +83,23 @@ func TestSQLiteFullRollsBackWholeUpload(t *testing.T) {
 		t.Fatal(ids, err)
 	}
 }
+
+func TestMismatchedSourceReference(t *testing.T) {
+	ctx := t.Context()
+	d, err := Open(t.TempDir())
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer d.Close()
+	_, ids, err := d.Ingest(ctx, []Upload{{"a.txt", "alpha"}, {"b.txt", "bravo"}})
+	if err != nil {
+		t.Fatal(err)
+	}
+	// A valid, decompressible source from a different blob is still corrupt.
+	if _, err = d.Write.Exec("UPDATE blobs SET source=? WHERE id=?", Hash("bravo"), ids[0]); err != nil {
+		t.Fatal(err)
+	}
+	if _, err = d.Source(ctx, ids[0]); err == nil {
+		t.Fatal("accepted another blob's source")
+	}
+}

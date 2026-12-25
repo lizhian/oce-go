@@ -118,6 +118,60 @@ def check(root, model, image):
             assert "Path: amount.py" in first and "return sum(items)" in first, first
         with serve():
             assert post("/agents/codebase-retrieval", q)["formatted_retrieval"] == first
+        if image:
+            # Run both halves of the documented volume backup using the
+            # image's non-root user. The restored volume has no native cache.
+            dst = volume + "-restore"
+            mount = "/home/oce/.oce-go"
+            docker = [
+                "docker",
+                "run",
+                "--rm",
+                "--network",
+                "none",
+                "--entrypoint",
+                "tar",
+            ]
+            backup = subprocess.check_output(
+                [
+                    *docker,
+                    "-v",
+                    volume + ":" + mount,
+                    image,
+                    "-C",
+                    mount,
+                    "--exclude=./runtime",
+                    "--exclude=./logs",
+                    "--exclude=./service.lock",
+                    "-czf",
+                    "-",
+                    ".",
+                ]
+            )
+            try:
+                subprocess.run(
+                    [
+                        *docker,
+                        "-i",
+                        "-v",
+                        dst + ":" + mount,
+                        image,
+                        "-C",
+                        mount,
+                        "-xzf",
+                        "-",
+                    ],
+                    input=backup,
+                    check=True,
+                )
+                with container(image, dst, env):
+                    assert (
+                        post("/agents/codebase-retrieval", q)["formatted_retrieval"]
+                        == first
+                    )
+                print("Offline Docker backup and restore to a new volume OK")
+            finally:
+                subprocess.run(["docker", "volume", "rm", dst], check=True)
         print("Native offline dependencies, sync, retrieval and persistence OK")
     finally:
         if image:

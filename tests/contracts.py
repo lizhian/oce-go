@@ -86,6 +86,20 @@ def run(base, model, reference):
     with client, e2e.service(root, env):
         request("GET", "/health", key="")
         request("GET", "/version", key="")
+        # Test every protected route before mutating its backing store.
+        # A wrong-role token and a missing token must both stop at auth.
+        auth_checks = 0
+        for method, template in sorted(EXPECTED):
+            if template in ("/health", "/version"):
+                continue
+            path = template.replace("{credential_id}", "98765")
+            wrong = USER if path.startswith("/admin/") else ADMIN
+            for key in ("", wrong):
+                auth = {"Authorization": "Bearer " + key} if key else {}
+                res = client.request(method, path, headers=auth, json={})
+                assert res.status_code == 401, (method, path, res.status_code)
+                assert res.json()["detail"]["error"]["code"] == "invalid_api_key"
+                auth_checks += 1
         assert (
             request("GET", "/admin/stats", status=401, key=USER)["detail"]["error"][
                 "code"
@@ -105,6 +119,17 @@ def run(base, model, reference):
         assert (
             preflight.status_code == 200
             and preflight.headers["access-control-allow-origin"] == env["CORS_ORIGINS"]
+        )
+        rejected = client.options(
+            "/admin/stats",
+            headers={
+                "Origin": "https://untrusted.invalid",
+                "Access-Control-Request-Method": "GET",
+            },
+        )
+        assert (
+            rejected.status_code == 400
+            and "access-control-allow-origin" not in rejected.headers
         )
         assert request("POST", "/admin/credentials/reload", {})["reloaded"]
         files = [
@@ -164,6 +189,51 @@ def run(base, model, reference):
             {"blobs": {"checkpoint_id": token, "added_blobs": names[1:]}},
         )
         assert fresh["new_checkpoint_id"] == token[:-1] + "2"
+        repeated = request(
+            "POST",
+            "/batch-upload",
+            {
+                "blobs": [files[0], files[0]],
+                "checkpoint_id": fresh["new_checkpoint_id"],
+            },
+        )
+        assert repeated["blob_names"] == [names[0], names[0]]
+        advanced = request(
+            "POST",
+            "/checkpoint-blobs",
+            {"blobs": {"checkpoint_id": token, "deleted_blobs": names[1:]}},
+        )
+        assert advanced["new_checkpoint_id"] == token[:-1] + "4"
+        scoped = request(
+            "POST",
+            route,
+            dict(
+                query,
+                blobs={
+                    "checkpoint_id": token,
+                    "deleted_blobs": names[:1],
+                    "added_blobs": names[1:],
+                },
+            ),
+        )
+        assert (
+            "a.py" not in scoped["formatted_retrieval"]
+            and "b.py" in scoped["formatted_retrieval"]
+        )
+        assert request(
+            "POST",
+            "/agents/blob-status",
+            {"blobs": {"checkpoint_id": token, "added_blobs": names + ["unknown"]}},
+        )["unknown_blob_names"] == ["unknown"]
+        request(
+            "POST", "/checkpoint-blobs", {"blobs": {"checkpoint_id": "bad"}}, status=400
+        )
+        request(
+            "POST",
+            "/checkpoint-blobs",
+            {"blobs": {"checkpoint_id": "0" * 32 + ":1"}},
+            status=404,
+        )
         assert request("GET", "/admin/credentials") == {"credentials": []}
         first = {
             "kind": "rerank",
@@ -180,6 +250,8 @@ def run(base, model, reference):
         path = "/admin/credentials/" + str(created["id"])
         changed = request("PATCH", path, {"note": "new", "priority": 70})
         assert changed["priority"] == 70 and changed["api_key_last4"] == "4321"
+        assert request("PATCH", path, {"note": None})["note"] == "new"
+        request("POST", path + "/duplicate", {}, status=409)
         other = request(
             "POST", path + "/duplicate", {"kind": "query_rewrite", "name": "other"}, 201
         )
@@ -227,7 +299,7 @@ def run(base, model, reference):
         request("GET", "/admin/reports/api-calls", status=422, bucket="year")
         assert covered == EXPECTED, EXPECTED - covered
     print(
-        f"OK: {len(covered)}/{len(EXPECTED)} operations, {sum(map(len, transcript.values()))} requests"
+        f"OK: {len(covered)}/{len(EXPECTED)} operations, {sum(map(len, transcript.values()))} recorded requests, {auth_checks} auth checks, 2 CORS checks"
     )
     return transcript
 
@@ -266,6 +338,7 @@ if __name__ == "__main__":
     parser = argparse.ArgumentParser()
     parser.add_argument("--reference", action="store_true")
     parser.add_argument("--output", type=Path)
+    parser.add_argument("--normalized", type=Path)
     args = parser.parse_args()
     with (
         tempfile.TemporaryDirectory() as tmp,
@@ -274,6 +347,16 @@ if __name__ == "__main__":
         threading.Thread(target=model.serve_forever, daemon=True).start()
         try:
             transcript = run(Path(tmp), model, args.reference)
+            if args.normalized:
+                args.normalized.write_text(
+                    json.dumps(
+                        normalized(transcript),
+                        ensure_ascii=False,
+                        indent=2,
+                        sort_keys=True,
+                    )
+                    + "\n"
+                )
             if not args.reference:
                 expected = json.loads(
                     Path("testdata/upstream/contract.json").read_text()

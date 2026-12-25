@@ -79,6 +79,7 @@ func (d *DB) Ingest(ctx context.Context, items []Upload) (names []string, pendin
 			err := tx.QueryRowContext(ctx, `INSERT INTO blobs(name,path,source,size,kind,language,last_seen,status,updated)
  VALUES(?,?,nullif(?,''),?,?,?,?,?,?)
  ON CONFLICT(name) DO UPDATE SET last_seen=excluded.last_seen,
+ path_retries=0,
  retries=CASE WHEN status='error' THEN 0 ELSE retries END,
  error=CASE WHEN status='error' THEN '' ELSE error END,
  updated=CASE WHEN status='error' THEN excluded.updated ELSE updated END,
@@ -107,8 +108,9 @@ func (d *DB) Blob(ctx context.Context, id int64) (Blob, error) {
 func (d *DB) Source(ctx context.Context, id int64) (string, error) {
 	var data []byte
 	var size int64
-	var hash string
-	err := d.Read.QueryRowContext(ctx, "SELECT s.hash,s.size,s.body FROM sources s JOIN blobs b ON b.source=s.hash WHERE b.id=?", id).Scan(&hash, &size, &data)
+	var hash, name, path string
+	err := d.Read.QueryRowContext(ctx, "SELECT s.hash,s.size,s.body,b.name,b.path FROM sources s JOIN blobs b ON b.source=s.hash WHERE b.id=?", id).
+		Scan(&hash, &size, &data, &name, &path)
 	if err != nil {
 		return "", err
 	}
@@ -122,7 +124,7 @@ func (d *DB) Source(ctx context.Context, id int64) (string, error) {
 		return "", err
 	}
 	text := string(raw)
-	if int64(len(raw)) != size || Hash(text) != hash {
+	if int64(len(raw)) != size || Hash(text) != hash || Hash(path+text) != name {
 		return "", fmt.Errorf("source integrity check failed for file %d", id)
 	}
 	return text, nil

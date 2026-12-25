@@ -223,6 +223,35 @@
         "top_n": null,
         "tpm_limit": null
       }
+    ],
+    [
+      200,
+      {
+        "api_key_last4": "4321",
+        "dimensions": null,
+        "endpoint": null,
+        "id": 1,
+        "input_overlap_chars": null,
+        "kind": "rerank",
+        "max_batch_chars": null,
+        "max_batch_size": null,
+        "max_candidates": null,
+        "max_input_chars": null,
+        "min_score": null,
+        "model": "fixture",
+        "name": "sample",
+        "note": "new",
+        "num_rewrites": null,
+        "output_top_k": null,
+        "priority": 70,
+        "provider": null,
+        "rate_limit": null,
+        "snippet_chars": null,
+        "status": "active",
+        "timeout_seconds": 30,
+        "top_n": null,
+        "tpm_limit": null
+      }
     ]
   ],
   "POST /admin/bench/retrieval-config": [
@@ -375,6 +404,12 @@
   ],
   "POST /admin/credentials/{credential_id}/duplicate": [
     [
+      409,
+      {
+        "detail": "[CREDENTIAL_CONFLICT] 该 kind + model 下已存在相同 api_key 的凭据"
+      }
+    ],
+    [
       201,
       {
         "api_key_last4": "4321",
@@ -446,6 +481,16 @@
         "nonindexed_blob_names": [],
         "unknown_blob_names": []
       }
+    ],
+    [
+      200,
+      {
+        "checkpoint_not_found": false,
+        "nonindexed_blob_names": [],
+        "unknown_blob_names": [
+          "unknown"
+        ]
+      }
     ]
   ],
   "POST /agents/codebase-retrieval": [
@@ -479,6 +524,13 @@
       {
         "codebase_retrieval_total_tokens": 0,
         "formatted_retrieval": "The following code sections were retrieved:"
+      }
+    ],
+    [
+      200,
+      {
+        "codebase_retrieval_total_tokens": 1,
+        "formatted_retrieval": "The following code sections were retrieved:\nPath: b.py\nLines: 1-2\n     1\tdef welcome():\n     2\t    return 'hello'"
       }
     ]
   ],
@@ -525,6 +577,15 @@
           "6556ddede95581944b831dc022c59f158e2513a20ea37253b0a96cb7e5cc6051"
         ]
       }
+    ],
+    [
+      200,
+      {
+        "blob_names": [
+          "717d9e51cbe1cee285cf437d5bec9870a530378b8f4946f4e4fcfd9721bf060a",
+          "717d9e51cbe1cee285cf437d5bec9870a530378b8f4946f4e4fcfd9721bf060a"
+        ]
+      }
     ]
   ],
   "POST /checkpoint-blobs": [
@@ -538,6 +599,24 @@
       200,
       {
         "new_checkpoint_id": "CHAIN:2"
+      }
+    ],
+    [
+      200,
+      {
+        "new_checkpoint_id": "CHAIN:4"
+      }
+    ],
+    [
+      400,
+      {
+        "detail": "[INVALID_CHECKPOINT_TOKEN] Invalid checkpoint token format: bad"
+      }
+    ],
+    [
+      404,
+      {
+        "detail": "[NEEDS_RESET] checkpoint 链不存在（服务端状态丢失）"
       }
     ]
   ],

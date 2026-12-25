@@ -307,7 +307,7 @@ def run(base, model):
         ), blank
     with sqlite3.connect(db) as con:
         con.execute("drop trigger fail_commit")
-    with e2e.service(data, env):
+    with e2e.service(data, dict(env, WORKER_MAX_RETRIES="1")):
         assert post("/batch-upload", {"blobs": files[:1]})["blob_names"] == batch[:1]
         wait_ready(batch)
         mode = "path_failure"
@@ -317,7 +317,27 @@ def run(base, model):
             assert con.execute(
                 "select path_pending from blobs where name=?", name
             ).fetchone() == (1,)
+        for _ in range(120):
+            with sqlite3.connect(db) as con:
+                if con.execute(
+                    "select path_retries from blobs where name=?", name
+                ).fetchone() == (1,):
+                    break
+            time.sleep(0.1)
+        else:
+            raise TimeoutError("path retry was not recorded")
         mode = "normal"
+        time.sleep(5.5)
+        with sqlite3.connect(db) as con:
+            assert con.execute(
+                "select path_pending,path_retries from blobs where name=?", name
+            ).fetchone() == (1, 1)
+        # The empty file was originally ingested with embedding disabled,
+        # so its path was also pending during the outage.
+        assert (
+            post("/batch-upload", {"blobs": [files[1], empty]})["blob_names"]
+            == name + batch[1:]
+        )
         for _ in range(120):
             with sqlite3.connect(db) as con:
                 if con.execute("select sum(path_pending) from blobs").fetchone() == (

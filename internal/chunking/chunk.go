@@ -25,6 +25,16 @@ type span struct{ lo, hi int } // zero-based, half open
 
 var pythonNewline = regexp.MustCompile("\\r\\n|[\\r\\v\\f\\x1c-\\x1e\\x{85}\\x{2028}\\x{2029}]")
 
+// Lines matches Python's str.splitlines() when computing source spans and
+// displaying them. Blob identity always uses the original bytes.
+func Lines(src string) []string {
+	if src == "" {
+		return nil
+	}
+	normalized := pythonNewline.ReplaceAllString(src, "\n")
+	return strings.Split(strings.TrimSuffix(normalized, "\n"), "\n")
+}
+
 func meaningful(s string) bool {
 	return strings.IndexFunc(s, func(r rune) bool { return unicode.IsLetter(r) || unicode.IsNumber(r) }) >= 0
 }
@@ -40,8 +50,7 @@ func (c Chunker) Split(name, src string) []Chunk {
 	if strings.TrimSpace(src) == "" {
 		return nil
 	}
-	normalized := pythonNewline.ReplaceAllString(src, "\n")
-	lines := strings.Split(strings.TrimSuffix(normalized, "\n"), "\n")
+	lines := Lines(src)
 	lang := Language(name)
 	var spans []span
 	limit := 6000
