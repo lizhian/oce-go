@@ -1,9 +1,10 @@
 package chunking
 
 import (
-	sitter "github.com/tree-sitter/go-tree-sitter"
 	"regexp"
 	"strings"
+
+	sitter "github.com/tree-sitter/go-tree-sitter"
 )
 
 type window struct {

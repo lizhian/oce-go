@@ -10,9 +10,10 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
-	"github.com/lizhian/oce-go/internal/chunking"
 	"io"
 	"time"
+
+	"github.com/lizhian/oce-go/internal/chunking"
 )
 
 type Upload struct {

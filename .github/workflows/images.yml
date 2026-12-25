@@ -1,0 +1,51 @@
+name: Publish tested images
+on:
+  workflow_dispatch:
+    inputs:
+      run:
+        description: Successful CI run for this exact commit
+        type: string
+        required: true
+      version:
+        description: Release version
+        type: string
+        required: true
+permissions:
+  contents: read
+  actions: read
+  packages: write
+jobs:
+  publish:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    env:
+      VERSION: ${{ inputs.version }}
+      RUN_ID: ${{ inputs.run }}
+      IMAGE: ghcr.io/lizhian/oce-go
+    steps:
+      - name: Verify source commit and workflow
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          [[ "$VERSION" =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ && "$RUN_ID" =~ ^[0-9]+$ ]]
+          gh api "repos/$GITHUB_REPOSITORY/actions/runs/$RUN_ID" |
+            jq -e --arg sha "$GITHUB_SHA" '.conclusion=="success" and .head_sha==$sha and .head_branch=="main" and .event=="workflow_dispatch" and .path==".github/workflows/ci.yml"'
+      - uses: actions/download-artifact@v8
+        with:
+          run-id: ${{ inputs.run }}
+          github-token: ${{ github.token }}
+          pattern: docker-linux-*
+          merge-multiple: true
+      - name: Publish the two tested images and manifest list
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          echo "$GH_TOKEN" | docker login ghcr.io -u "$GITHUB_ACTOR" --password-stdin
+          for arch in amd64 arm64; do
+            docker load -i "oce-go-$VERSION-docker-linux-$arch.tar.gz"
+            test "$(docker inspect --format '{{.Architecture}}' "oce-go:$VERSION")" = "$arch"
+            docker tag "oce-go:$VERSION" "$IMAGE:$VERSION-$arch"
+            docker push "$IMAGE:$VERSION-$arch"
+          done
+          docker buildx imagetools create -t "$IMAGE:$VERSION" "$IMAGE:$VERSION-amd64" "$IMAGE:$VERSION-arm64"
+          docker buildx imagetools inspect "$IMAGE:$VERSION"

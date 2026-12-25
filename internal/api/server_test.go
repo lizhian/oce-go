@@ -1,10 +1,11 @@
 package api
 
 import (
-	"github.com/pocketbase/pocketbase/tools/router"
 	"net/http/httptest"
 	"strings"
 	"testing"
+
+	"github.com/pocketbase/pocketbase/tools/router"
 )
 
 func TestDecodePocketBaseBody(t *testing.T) {

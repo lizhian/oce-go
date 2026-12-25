@@ -2,8 +2,9 @@ package store
 
 import (
 	"context"
-	"github.com/lizhian/oce-go/internal/chunking"
 	"testing"
+
+	"github.com/lizhian/oce-go/internal/chunking"
 )
 
 func TestChunkScopeAndGeneration(t *testing.T) {

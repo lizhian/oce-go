@@ -3,6 +3,7 @@
 Run with oce-client 508dfe3's Python environment. All state, models and HTTP
 listeners are local to this test. Use OCE_BIN to test a release artifact.
 """
+
 import asyncio
 from contextlib import contextmanager
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
@@ -17,8 +18,6 @@ import threading
 import time
 import urllib.request
 
-from mcp import ClientSession, StdioServerParameters
-from mcp.client.stdio import stdio_client
 
 BINARY = Path(os.environ.get("OCE_BIN", "bin/oce-go")).absolute()
 
@@ -37,7 +36,9 @@ class Embedding(BaseHTTPRequestHandler):
             vec[1] = 10 if "calculate_total" in text else 0
             vec[2] = 10 if "welcome" in text else 0
             items.append({"index": index, "embedding": vec})
-        body = json.dumps({"data": items, "usage": {"total_tokens": len(items)}}).encode()
+        body = json.dumps(
+            {"data": items, "usage": {"total_tokens": len(items)}}
+        ).encode()
         self.send_response(200)
         self.send_header("Content-Type", "application/json")
         self.send_header("Content-Length", str(len(body)))
@@ -53,13 +54,17 @@ def port():
 
 @contextmanager
 def service(root, env):
-    proc = subprocess.Popen([BINARY, "serve", "--data-dir", root, "--port", env["PORT"]], env=env)
+    proc = subprocess.Popen(
+        [BINARY, "serve", "--data-dir", root, "--port", env["PORT"]], env=env
+    )
     try:
         for _ in range(600):
             if proc.poll() is not None:
                 raise RuntimeError(f"service exited with {proc.returncode}")
             try:
-                with urllib.request.urlopen(env["OCE_API_URL"] + "/health", timeout=1) as res:
+                with urllib.request.urlopen(
+                    env["OCE_API_URL"] + "/health", timeout=1
+                ) as res:
                     assert json.load(res) == {"status": "ok"}
                 break
             except OSError:
@@ -73,17 +78,29 @@ def service(root, env):
 
 
 async def mcp(project, state, env):
+    from mcp import ClientSession, StdioServerParameters
+    from mcp.client.stdio import stdio_client
+
     params = StdioServerParameters(
         command=shutil.which("oce-client-mcp"),
-        args=["--workspace", str(project), "--api-url", env["OCE_API_URL"],
-              "--initial-sync", "blocking", "--state-dir", str(state)],
+        args=[
+            "--workspace",
+            str(project),
+            "--api-url",
+            env["OCE_API_URL"],
+            "--initial-sync",
+            "blocking",
+            "--state-dir",
+            str(state),
+        ],
         env=env,
     )
     async with stdio_client(params) as (r, w):
         async with ClientSession(r, w) as session:
             await session.initialize()
             result = await session.call_tool(
-                "codebase-retrieval", {"information_request": "calculate_total"})
+                "codebase-retrieval", {"information_request": "calculate_total"}
+            )
             assert not result.isError and "checkout.py" in str(result.content), result
             print("MCP retrieval OK")
 
@@ -93,25 +110,42 @@ def run(base, model):
     project.mkdir()
     checkout = project / "checkout.py"
     checkout.write_text("def calculate_total(amount):\n    return amount * 2\n")
-    (project / "other.go").write_text("package greetings\nfunc welcome() string {return \"hello\"}\n")
+    (project / "other.go").write_text(
+        'package greetings\nfunc welcome() string {return "hello"}\n'
+    )
     data = base / "data"
     api_port = str(port())
-    env = dict(os.environ, PORT=api_port, HOST="127.0.0.1",
-               OCE_API_URL="http://127.0.0.1:" + api_port,
-               OCE_API_KEY="local-client", API_KEY="local-client", ADMIN_API_KEY="local-admin",
-               EMBED_ENDPOINT=f"http://127.0.0.1:{model.server_port}/v1/embeddings",
-               EMBED_MODEL="offline-test", EMBED_DIMENSIONS="16", EMBED_API_KEY="local-model",
-               RERANK_ENABLED="false", REDIS_URL=os.getenv("OCE_TEST_REDIS_URL", ""),
-               LLM_API_KEY="", RETRIEVAL_INTENT_PROVIDER_API_KEY="")
+    env = dict(
+        os.environ,
+        PORT=api_port,
+        HOST="127.0.0.1",
+        OCE_API_URL="http://127.0.0.1:" + api_port,
+        OCE_API_KEY="local-client",
+        API_KEY="local-client",
+        ADMIN_API_KEY="local-admin",
+        EMBED_ENDPOINT=f"http://127.0.0.1:{model.server_port}/v1/embeddings",
+        EMBED_MODEL="offline-test",
+        EMBED_DIMENSIONS="16",
+        EMBED_API_KEY="local-model",
+        RERANK_ENABLED="false",
+        REDIS_URL=os.getenv("OCE_TEST_REDIS_URL", ""),
+        LLM_API_KEY="",
+        RETRIEVAL_INTENT_PROVIDER_API_KEY="",
+    )
 
     def cli(*args):
         return subprocess.check_output(
-            ["oce-client", "--root", project, "--state-path", base / "state.db",
-             *args], env=env, text=True, timeout=60
+            ["oce-client", "--root", project, "--state-path", base / "state.db", *args],
+            env=env,
+            text=True,
+            timeout=60,
         )
 
     def retrieve():
-        return cli("retrieve", "Where is " + chr(96) + "calculate_total" + chr(96) + " defined?")
+        return cli(
+            "retrieve",
+            "Where is " + chr(96) + "calculate_total" + chr(96) + " defined?",
+        )
 
     with service(data, env):
         print(cli("sync", "--json"))
@@ -124,8 +158,12 @@ def run(base, model):
         assert "amount * 3" in text and "amount * 2" not in text, text
         print("Incremental update OK")
         asyncio.run(mcp(project, base / "mcp", env))
-        test_lock = subprocess.run([BINARY, "serve", "--data-dir", data], env=env,
-                                   capture_output=True, timeout=15)
+        test_lock = subprocess.run(
+            [BINARY, "serve", "--data-dir", data],
+            env=env,
+            capture_output=True,
+            timeout=15,
+        )
         assert test_lock.returncode and b"in use" in test_lock.stderr
     with service(data, env):
         assert "amount * 3" in retrieve()
@@ -140,14 +178,19 @@ def run(base, model):
     env["EMBED_MODEL"] = "offline-test-v2"
     env["EMBED_DIMENSIONS"] = "24"
     for cmd in ("reindex", "doctor"):
-        subprocess.run([BINARY, cmd, "--data-dir", data], env=env, check=True, timeout=90)
+        subprocess.run(
+            [BINARY, cmd, "--data-dir", data], env=env, check=True, timeout=90
+        )
     with service(data, env):
         assert "other.go" in cli("retrieve", "welcome")
         print("Reindex with retained checkpoint OK")
 
 
 if __name__ == "__main__":
-    with tempfile.TemporaryDirectory() as tmp, ThreadingHTTPServer(("127.0.0.1", 0), Embedding) as server:
+    with (
+        tempfile.TemporaryDirectory() as tmp,
+        ThreadingHTTPServer(("127.0.0.1", 0), Embedding) as server,
+    ):
         threading.Thread(target=server.serve_forever, daemon=True).start()
         try:
             run(Path(tmp), server)

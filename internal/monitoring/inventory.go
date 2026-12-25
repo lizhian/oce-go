@@ -2,10 +2,11 @@ package monitoring
 
 import (
 	"context"
-	"github.com/lizhian/oce-go/internal/vector"
 	"os"
 	"path/filepath"
 	"time"
+
+	"github.com/lizhian/oce-go/internal/vector"
 )
 
 func (r *Recorder) Inventory(ctx context.Context, gen string) (object, error) {

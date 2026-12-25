@@ -5,10 +5,11 @@ import (
 	"database/sql"
 	"errors"
 	"fmt"
+	"path/filepath"
+
 	"github.com/lizhian/oce-go/internal/config"
 	"github.com/lizhian/oce-go/internal/store"
 	"github.com/lizhian/oce-go/internal/vector"
-	"path/filepath"
 )
 
 func Check(ctx context.Context, db *store.DB, c config.Config) error {

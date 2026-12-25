@@ -2,10 +2,11 @@ package queue
 
 import (
 	"context"
-	"github.com/google/uuid"
 	"os"
 	"testing"
 	"time"
+
+	"github.com/google/uuid"
 )
 
 func TestMemory(t *testing.T) { check(t, "") }

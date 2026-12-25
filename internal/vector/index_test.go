@@ -2,11 +2,12 @@ package vector
 
 import (
 	"context"
-	"github.com/lizhian/oce-go/internal/native"
-	"github.com/lizhian/oce-go/internal/testutil"
 	"math"
 	"path/filepath"
 	"testing"
+
+	"github.com/lizhian/oce-go/internal/native"
+	"github.com/lizhian/oce-go/internal/testutil"
 )
 
 func TestCosineScopeAndRestart(t *testing.T) {

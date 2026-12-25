@@ -8,33 +8,65 @@ import (
 	sitter "github.com/tree-sitter/go-tree-sitter"
 )
 
-var heading = regexp.MustCompile(`^#{1,3}(\s|$)`)
+var heading = regexp.MustCompile(`^#{1,3} `)
+var rule = regexp.MustCompile(`^(?:\*{3,}|-{3,}|_{3,})$`)
 
+func fence(line string) bool {
+	return strings.HasPrefix(line, "~~~") || strings.HasPrefix(line, "\x60\x60\x60")
+}
+
+// Mirror the structural splitter's body boundaries, then reclaim a heading
+// immediately above a body. A fence stays with the text introducing it.
 func markdown(lines []string) []span {
 	var starts []int
-	fence := ""
-	for i, line := range lines {
-		s := strings.TrimSpace(line)
-		if fence != "" {
-			if strings.HasPrefix(s, fence) {
-				fence = ""
-			}
-			continue
+	claim := func(i int) {
+		prev := i - 1
+		for prev >= 0 && strings.TrimSpace(lines[prev]) == "" {
+			prev--
 		}
-		if strings.HasPrefix(s, "~~~") || strings.HasPrefix(s, "\x60\x60\x60") {
-			fence = s[:3]
-			continue
+		if prev >= 0 && strings.HasPrefix(strings.TrimSpace(lines[prev]), "#") {
+			i = prev
 		}
-		if heading.MatchString(s) {
+		if !fence(strings.TrimSpace(lines[i])) {
 			starts = append(starts, i)
 		}
 	}
+	body := false
+	for i := 0; i < len(lines); i++ {
+		line := lines[i]
+		switch {
+		case heading.MatchString(line) || rule.MatchString(line):
+			body = false
+		case fence(line):
+			open := i
+			i++
+			for i < len(lines) && !fence(lines[i]) {
+				i++
+			}
+			if i < len(lines) {
+				claim(open)
+			}
+			body = false
+		case !body && strings.TrimSpace(line) != "":
+			claim(i)
+			body = true
+		}
+	}
+	if len(starts) == 0 {
+		return nil
+	}
+	// Fold the preamble into the first section, then merge short sections forward.
+	starts[0] = 0
 	var out []span
-	from := 0
+	from, total := 0, 0
 	for _, part := range tile(starts, len(lines)) {
-		if length(text(lines, span{from, part.hi}))+1 >= 700 {
+		for _, s := range lines[part.lo:part.hi] {
+			total += length(s) + 1
+		}
+		if total >= 700 {
 			out = append(out, span{from, part.hi})
 			from = part.hi
+			total = 0
 		}
 	}
 	if len(out) == 0 {

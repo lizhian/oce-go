@@ -1,12 +1,13 @@
 package native_test
 
 import (
-	"github.com/lizhian/oce-go/internal/native"
-	"github.com/lizhian/oce-go/internal/testutil"
-	sitter "github.com/tree-sitter/go-tree-sitter"
 	"os"
 	"path/filepath"
 	"testing"
+
+	"github.com/lizhian/oce-go/internal/native"
+	"github.com/lizhian/oce-go/internal/testutil"
+	sitter "github.com/tree-sitter/go-tree-sitter"
 )
 
 func TestOfflineLoad(t *testing.T) {

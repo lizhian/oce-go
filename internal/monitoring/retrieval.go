@@ -3,10 +3,11 @@ package monitoring
 import (
 	"cmp"
 	"context"
-	"github.com/lizhian/oce-go/internal/retrieval"
 	"maps"
 	"slices"
 	"time"
+
+	"github.com/lizhian/oce-go/internal/retrieval"
 )
 
 type audit = point[retrieval.Audit]

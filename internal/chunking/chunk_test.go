@@ -2,13 +2,14 @@ package chunking_test
 
 import (
 	"encoding/json"
+	"os"
+	"testing"
+
 	"github.com/lizhian/oce-go/internal/chunking"
 	"github.com/lizhian/oce-go/internal/config"
 	"github.com/lizhian/oce-go/internal/native"
 	"github.com/lizhian/oce-go/internal/store"
 	"github.com/lizhian/oce-go/internal/testutil"
-	"os"
-	"testing"
 )
 
 func TestUpstreamChunks(t *testing.T) {

@@ -3,9 +3,10 @@ package models
 import (
 	"context"
 	"fmt"
-	"golang.org/x/sync/errgroup"
 	"math"
 	"unicode/utf8"
+
+	"golang.org/x/sync/errgroup"
 )
 
 func (m *Client) Query(ctx context.Context, text string) ([]float32, error) {

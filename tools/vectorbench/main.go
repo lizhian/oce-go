@@ -8,9 +8,6 @@ import (
 	"encoding/json"
 	"flag"
 	"fmt"
-	"github.com/lizhian/oce-go/internal/native"
-	"github.com/lizhian/oce-go/internal/vector"
-	"github.com/shirou/gopsutil/v4/process"
 	"log"
 	"math"
 	"math/rand/v2"
@@ -23,6 +20,10 @@ import (
 	"sync"
 	"sync/atomic"
 	"time"
+
+	"github.com/lizhian/oce-go/internal/native"
+	"github.com/lizhian/oce-go/internal/vector"
+	"github.com/shirou/gopsutil/v4/process"
 )
 
 const dims = 1024

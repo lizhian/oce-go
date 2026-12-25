@@ -119,7 +119,7 @@ func recursive(lines []string, size, overlap int, lang string) []span {
 	s := strings.Join(lines, "\n")
 	sep := []string{"\n\n", "\n", " ", ""}
 	if lang == "html" {
-		sep = append([]string{"<body", "<div", "<p", "<br", "<li", "<h1", "<h2", "<h3", "<table", "<tr", "<td", "<ul", "<ol", "<header", "<footer", "<nav", "<head", "<style", "<script"}, sep...)
+		sep = []string{"<body", "<div", "<p", "<br", "<li", "<h1", "<h2", "<h3", "<h4", "<h5", "<h6", "<span", "<table", "<tr", "<td", "<th", "<ul", "<ol", "<header", "<footer", "<nav", "<head", "<style", "<script", "<meta", "<title", ""}
 	}
 	starts := []int{0}
 	offsets := make([]int, len(lines))

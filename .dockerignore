@@ -1,0 +1,16 @@
+*
+!go.mod
+!go.sum
+!cmd/
+!internal/
+!tools/
+!tools/prepare/
+!LICENSE
+!NOTICE
+!third_party/
+internal/native/assets/*.zip
+internal/native/assets/bundle-*
+**/*_test.go
+**/.env
+**/*.db
+**/*.log
