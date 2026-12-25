@@ -1,11 +1,30 @@
 package api
 
 import (
+	"errors"
 	"io/fs"
 	"net/http"
 	"os"
 	"path/filepath"
 )
+
+// OpenInRoot confines each request to the override directory and releases
+// the directory handle immediately, including on Windows.
+type uiDirectory string
+
+func (dir uiDirectory) Open(name string) (fs.File, error) {
+	if !fs.ValidPath(name) {
+		return nil, fs.ErrNotExist
+	}
+	file, err := os.OpenInRoot(string(dir), name)
+	if err != nil {
+		if errors.Is(err, os.ErrPermission) {
+			return nil, fs.ErrPermission
+		}
+		return nil, fs.ErrNotExist
+	}
+	return file, nil
+}
 
 // An operator-provided UI still takes priority over the compiled panel.
 func withAdminUI(api http.Handler, dataDir string) (http.Handler, error) {
@@ -15,11 +34,7 @@ func withAdminUI(api http.Handler, dataDir string) (http.Handler, error) {
 	}
 	dir := filepath.Join(dataDir, "ui")
 	if info, err := os.Stat(filepath.Join(dir, "index.html")); err == nil && info.Mode().IsRegular() {
-		root, err := os.OpenRoot(dir)
-		if err != nil {
-			return nil, err
-		}
-		files = root.FS()
+		files = uiDirectory(dir)
 	}
 	assets := http.StripPrefix("/ui/", http.FileServerFS(files))
 	mux := http.NewServeMux()

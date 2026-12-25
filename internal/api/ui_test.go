@@ -67,4 +67,13 @@ func TestAdminUI(t *testing.T) {
 		t.Fatal("operator override not served")
 	}
 	get("/ui/panel.js", 404)
+	if err := os.Symlink("..", filepath.Join(override, "outside")); err == nil {
+		if err := os.WriteFile(filepath.Join(dir, "private"), []byte("secret"), 0600); err != nil {
+			t.Fatal(err)
+		}
+		get("/ui/outside/private", 404)
+	}
+	if err := os.Rename(override, filepath.Join(dir, "previous-ui")); err != nil {
+		t.Fatal("admin handler kept the override directory open:", err)
+	}
 }
