@@ -1,3 +1,4 @@
+import { checkWorkspaces } from './workspaces.mjs'
 import { checkPanel } from './panel.mjs'
 import { createRequire } from 'node:module'
 import { createServer } from 'node:http'
@@ -152,6 +153,7 @@ try {
     assert.equal((await (await gc).json()).dry_run, true)
     console.log('GC preview OK')
     if (dist) await connect(url)
+    else await checkWorkspaces(page, url, admin, menu.nth(4))
   }
   assert.deepEqual(errors, [])
   console.log('Admin UI OK')

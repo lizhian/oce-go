@@ -1,3 +1,4 @@
+import { checkWorkspaces } from './workspaces.mjs'
 import assert from 'node:assert/strict'
 
 export async function checkPanel(page, url, admin, reports) {
@@ -63,6 +64,12 @@ export async function checkPanel(page, url, admin, reports) {
     await page.evaluate(
       () => document.documentElement.scrollWidth <= innerWidth,
     ),
+  )
+  await checkWorkspaces(
+    page,
+    url,
+    admin,
+    page.getByRole('button', { name: '工作区索引' }),
   )
   await click('退出')
   await page.locator('#login').waitFor()

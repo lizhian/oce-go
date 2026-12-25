@@ -64,9 +64,18 @@ type scopeRequest struct {
 }
 
 func (s server) checkpoint(r *http.Request) (any, error) {
-	var in scopeRequest
+	var in struct {
+		scopeRequest
+		Workspace *store.WorkspaceLabel `json:"workspace"`
+	}
 	if err := decode(r, &in); err != nil {
 		return nil, err
+	}
+	if in.Workspace != nil {
+		if err := validateWorkspace(in.Workspace); err != nil {
+			return nil, err
+		}
+		in.Blobs.Workspace = in.Workspace
 	}
 	token, err := s.e.DB.Checkpoint(r.Context(), in.Blobs)
 	return object{"new_checkpoint_id": token}, err

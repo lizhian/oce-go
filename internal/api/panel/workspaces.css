@@ -1,0 +1,232 @@
+.ws-index {
+  font:
+    14px/1.55 system-ui,
+    sans-serif;
+  color: #1a3545;
+  --line: #dce4e9;
+  --muted: #546d7c;
+  --accent: var(--el-color-primary, #096b60);
+  min-width: 0;
+}
+.ws-index * {
+  box-sizing: border-box;
+}
+.ws-index .ws-filters,
+.ws-index .ws-edit {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) minmax(0, 1.8fr) auto;
+  gap: 12px;
+  align-items: end;
+}
+.ws-index .ws-filters,
+.ws-index .ws-card,
+.ws-index .ws-empty {
+  background: #fff;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  padding: 20px;
+}
+.ws-index label {
+  display: block;
+  margin: 0;
+  color: var(--muted);
+  font-size: 13px;
+}
+.ws-index input,
+.ws-index select,
+.ws-index button {
+  font: inherit;
+  font-size: 14px;
+  line-height: 20px;
+  background: white;
+  color: #203e4f;
+  border-radius: 6px;
+  padding: 8px 12px;
+  border: 1px solid #cdd9e1;
+  min-width: 0;
+  height: 38px;
+}
+.ws-index label input,
+.ws-index label select {
+  display: block;
+  width: 100%;
+  margin-top: 5px;
+}
+.ws-index button {
+  cursor: pointer;
+  white-space: nowrap;
+}
+.ws-index button:not(:disabled):hover {
+  border-color: var(--accent);
+  color: var(--accent);
+  background: #f4f9fa;
+}
+.ws-index button:disabled {
+  opacity: 0.45;
+  cursor: default;
+}
+.ws-index .ws-primary {
+  background: var(--accent);
+  border-color: var(--accent);
+  color: white;
+}
+.ws-index .ws-list {
+  display: grid;
+  gap: 14px;
+  grid-template-columns: minmax(0, 1fr);
+}
+.ws-index .ws-note,
+.ws-index .ws-foot,
+.ws-index .ws-hint {
+  margin: 16px 0;
+  color: var(--muted);
+  font-size: 13px;
+  overflow-wrap: anywhere;
+}
+.ws-index .ws-row,
+.ws-index .ws-actions,
+.ws-index .ws-meta,
+.ws-index .ws-pages {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+.ws-index .ws-row strong {
+  font-size: 19px;
+  overflow-wrap: anywhere;
+}
+.ws-index .ws-branch {
+  font:
+    13px/20px ui-monospace,
+    monospace;
+  background: #e7f6f2;
+  color: #0b715c;
+  border-radius: 5px;
+  padding: 3px 9px;
+  overflow-wrap: anywhere;
+}
+.ws-index .ws-path,
+.ws-index .ws-meta,
+.ws-index .ws-pages {
+  font-size: 13px;
+  color: var(--muted);
+  overflow-wrap: anywhere;
+}
+.ws-index .ws-path {
+  font-family: ui-monospace, monospace;
+  margin-top: 4px;
+}
+.ws-index .ws-actions {
+  margin-left: auto;
+}
+.ws-index .ws-counts {
+  margin: 17px 0;
+  display: grid;
+  grid-template-columns: repeat(8, minmax(0, 1fr));
+  gap: 14px;
+  background: #f5f8fa;
+  padding: 14px 16px;
+  border-radius: 7px;
+  color: var(--muted);
+  font-size: 13px;
+}
+.ws-index .ws-counts b {
+  display: block;
+  font-size: 20px;
+  color: #162e3c;
+  font-variant-numeric: tabular-nums;
+}
+.ws-index .ws-warn,
+.ws-index .ws-counts .ws-warn {
+  color: #ae491c;
+}
+.ws-index .ws-meta {
+  justify-content: space-between;
+}
+.ws-index .ws-meta code {
+  font-size: 12px;
+}
+.ws-index .ws-files,
+.ws-index .ws-edit {
+  margin-top: 18px;
+  border: 0;
+  border-top: 1px solid var(--line);
+  padding: 16px 0 0;
+  border-radius: 0;
+}
+.ws-index .ws-hint {
+  grid-column: 1/-1;
+  margin: 0;
+}
+.ws-index .ws-files form {
+  padding: 0;
+  border: 0;
+}
+.ws-index .ws-files input {
+  flex: 1;
+  min-width: 160px;
+}
+.ws-index .ws-table {
+  overflow: auto;
+  max-height: 480px;
+}
+.ws-index table {
+  width: 100%;
+  border-collapse: collapse;
+  text-align: left;
+}
+.ws-index th,
+.ws-index td {
+  padding: 10px;
+  border-bottom: 1px solid var(--line);
+  white-space: nowrap;
+  min-width: auto;
+}
+.ws-index th {
+  position: sticky;
+  top: 0;
+  background: #f5f8fa;
+  color: var(--muted);
+  font-size: 13px;
+}
+.ws-index td:first-child {
+  font:
+    13px/1.6 ui-monospace,
+    monospace;
+  white-space: normal;
+  overflow-wrap: anywhere;
+  width: 65%;
+}
+.ws-index .ws-pages:not(:empty) {
+  margin-top: 14px;
+  justify-content: flex-end;
+}
+@media (max-width: 1050px) {
+  .ws-index .ws-counts {
+    grid-template-columns: repeat(4, 1fr);
+  }
+  .ws-index .ws-filters,
+  .ws-index .ws-edit {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+@media (max-width: 580px) {
+  .ws-index .ws-filters,
+  .ws-index .ws-edit {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .ws-index .ws-counts {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .ws-index .ws-actions {
+    margin-left: 0;
+    width: 100%;
+  }
+  .ws-index .ws-card {
+    padding: 14px;
+  }
+  .ws-index .ws-files input {
+    flex-basis: 100%;
+  }
+}

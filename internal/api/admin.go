@@ -10,6 +10,9 @@ import (
 )
 
 func (s server) admin() {
+	s.add("GET", "/admin/workspaces", 200, s.workspaces)
+	s.add("PATCH", "/admin/workspaces/{chain}", 200, s.labelWorkspace)
+	s.add("GET", "/admin/workspaces/{chain}/files", 200, s.workspaceFiles)
 	s.add("GET", "/admin/credentials", 200, s.credentials)
 	s.add("POST", "/admin/credentials", 201, s.save)
 	s.add("PATCH", "/admin/credentials/{credential_id}", 200, s.save)

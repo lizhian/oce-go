@@ -44,6 +44,14 @@ func init() {
 			CREATE INDEX pending_paths ON blobs(path_retries,updated) WHERE path_pending=1 AND status='ready'`).Execute()
 		return err
 	}, nil, "1798156804_path_retries.go")
+	migrations.Register(func(app core.App) error {
+		_, err := app.DB().NewQuery(`CREATE TABLE workspace_labels (
+			chain TEXT PRIMARY KEY REFERENCES chains(id) ON DELETE CASCADE,
+			project TEXT NOT NULL, branch TEXT NOT NULL, worktree TEXT NOT NULL,
+			bound_version INTEGER NOT NULL
+		) WITHOUT ROWID`).Execute()
+		return err
+	}, nil, "1798156805_workspace_labels.go")
 }
 
 type DB struct {

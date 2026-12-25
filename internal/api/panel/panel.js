@@ -1,4 +1,4 @@
-'use strict'
+import { workspaceIndex } from './workspaces.js'
 const $ = (id) => document.getElementById(id)
 const content = $('content')
 const dialog = document.querySelector('dialog')
@@ -55,6 +55,7 @@ async function request(path, body, method = body ? 'POST' : 'GET') {
   return data
 }
 function logout() {
+  refreshWorkspaces = null
   generation++
   key = ''
   dialog.close()
@@ -532,8 +533,11 @@ function maintenance(q) {
   buttons.append(preview, remove, result)
   gc.append(buttons)
 }
-const pages = ['概览', '报表', '凭据', '运维']
+const pages = ['概览', '报表', '凭据', '运维', '工作区索引']
+let refreshWorkspaces
 async function show(next) {
+  if (next === '工作区索引' && refreshWorkspaces) return refreshWorkspaces()
+  refreshWorkspaces = null
   page = next
   const current = ++generation
   const hours = '?window_hours=' + $('window').value
@@ -542,6 +546,11 @@ async function show(next) {
   for (const b of document.querySelectorAll('nav button'))
     b.setAttribute('aria-current', b.textContent === page ? 'page' : 'false')
   content.replaceChildren()
+  if (next === '工作区索引') {
+    statusMessage('')
+    refreshWorkspaces = workspaceIndex(content, request)
+    return
+  }
   statusMessage('正在读取…')
   try {
     const [paths, render] = {

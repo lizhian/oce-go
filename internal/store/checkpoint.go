@@ -19,9 +19,10 @@ var (
 )
 
 type Scope struct {
-	Checkpoint string   `json:"checkpoint_id"`
-	Added      []string `json:"added_blobs"`
-	Deleted    []string `json:"deleted_blobs"`
+	Workspace  *WorkspaceLabel `json:"-"`
+	Checkpoint string          `json:"checkpoint_id"`
+	Added      []string        `json:"added_blobs"`
+	Deleted    []string        `json:"deleted_blobs"`
 }
 
 func chainID(token string) (string, error) {
@@ -85,6 +86,11 @@ func (d *DB) Checkpoint(ctx context.Context, s Scope) (string, error) {
 		}
 		if s.Checkpoint == "" {
 			if err := remove(); err != nil {
+				return err
+			}
+		}
+		if s.Workspace != nil {
+			if err := setLabel(ctx, tx, id, version, *s.Workspace); err != nil {
 				return err
 			}
 		}

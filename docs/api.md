@@ -84,3 +84,22 @@ POST 和 PATCH 请求使用 JSON。请求体上限为 128 MiB。浏览器跨域�
 ## 已知边界
 
 按上游保留 `milvus` 请求字段和向量报表字段。底层数据来自 Zvec。浮点分数、耗时、资源大小、时间戳及不同近似索引的并列顺序可能变化。校验错误会避免回显上传的源码。兼容测试包含上表所有成功路径和选定的错误场景。上游框架对任意畸形 JSON、类型转换或错误详情的每一个分支没有逐一穷举。
+
+## 工作区索引
+
+以下为 oce-go 扩展。客户端可在 `POST /checkpoint-blobs` 请求中增加与 `blobs` 同级的 `workspace`，返回值不变。
+
+```json
+{
+  "blobs": {"added_blobs": ["<blob_name>"]},
+  "workspace": {"project": "demo", "branch": "feat/search", "worktree": "/code/demo-search"}
+}
+```
+
+项目、分支、路径分别最多 256、512、4096 个字符。字段仅作展示，服务不会访问该路径。传入对象会替换整组标识。原版客户端省略该对象时沿用上次标识，若版本变化，页面提示重新确认。
+
+以下三个接口均需管理密钥。`{chain}` 是 checkpoint 令牌中冒号前的链 ID。
+
+- `GET /admin/workspaces` 返回 `workspaces` 数组，按同步时间倒序。每条链只展示当前成员，跨链共享的文件在各链分别计数。未提交到 checkpoint 的上传不在其中。文件总数为已就绪、待索引、失败、缺失、已跳过之和。路径待补是已就绪文件的子集，代码块只计当前生效代。
+- `GET /admin/workspaces/{chain}/files?page=1&status=ready&q=src` 返回 `files`、`total`、`page`、`page_size`。每页 50 条，按路径和 blob 名排序。可选状态为 `ready`、`pending`、`error`、`missing`、`skipped`、`path_pending`。搜索按路径子串匹配，未上传的文件按 blob 名匹配。
+- `PATCH /admin/workspaces/{chain}` 接收 `{"version":1,"workspace":{"project":"demo","branch":"main","worktree":"/code/demo"}}`。版本来自列表，链不存在返回 404，版本过期返回 409。保存仅变更标识，不影响检索范围、同步时间或垃圾回收。
