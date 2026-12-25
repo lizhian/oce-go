@@ -17,6 +17,8 @@ with tempfile.TemporaryDirectory() as tmp:
         binary,
         Path("LICENSE"),
         Path("NOTICE"),
+        Path("DEVELOPMENT_PLAN.md"),
+        Path("compose.yaml"),
         *Path(".").glob("README*.md"),
     ):
         shutil.copy2(path, root)

@@ -26,6 +26,14 @@ from tokenizers import Tokenizer
 work = Path(os.environ["OCE_EVAL_ROOT"]).absolute()
 work.mkdir(exist_ok=True)
 model = work / "model"
+run_id = os.getenv("OCE_EVAL_ID", str(os.getpid()))
+for filename, expected_hash in {
+    "model_quantized.onnx": "66fc00f5f29afcaff34092e1bdd20008ca3918265a82fb9695a551e510cc4ebc",
+    "tokenizer.json": "b60b6b43406a48bf3638526314f3d232d97058bc93472ff2de930d43686fa441",
+}.items():
+    with (model / filename).open("rb") as data:
+        if hashlib.file_digest(data, "sha256").hexdigest() != expected_hash:
+            raise ValueError(f"unexpected model artifact: {filename}")
 ocl = Path(os.environ["OCE_REFERENCE_BIN"]).absolute()
 go = Path(os.environ.get("OCE_BIN", "bin/oce-go")).absolute()
 tokenizer = Tokenizer.from_file(str(model / "tokenizer.json"))
@@ -113,12 +121,7 @@ def server(impl, repo, addr, port):
         sock.bind(("127.0.0.1", 0))
         api_port = str(sock.getsockname()[1])
     base = "http://127.0.0.1:" + api_port
-    root = (
-        work
-        / "databases"
-        / os.getenv("OCE_EVAL_ID", str(os.getpid()))
-        / (repo + "-" + impl)
-    )
+    root = work / "databases" / run_id / (repo + "-" + impl)
     root.mkdir(parents=True, exist_ok=False)
     (root / ".env").write_text("API_KEY=local-fixture\n")
     env = dict(
@@ -138,6 +141,7 @@ def server(impl, repo, addr, port):
         REDIS_URL="",
         OCE_BENCH_HOT_CONFIG="allow",
         MONITORING_ENABLED="false",
+        RETRIEVAL_QUERY_REWRITE_ENABLED="false",
         RERANK_ENABLED="false",
         LLM_RERANK_ENABLED="false",
     )
@@ -200,7 +204,7 @@ if __name__ == "__main__":
                                 "--tag",
                                 impl,
                                 "--runs-dir",
-                                work / "runs",
+                                work / "runs" / run_id,
                                 "--timeout",
                                 "900",
                                 "--embedding-timeout",

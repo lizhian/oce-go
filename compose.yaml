@@ -1,6 +1,6 @@
 services:
   oce:
-    image: ${OCE_IMAGE:-ghcr.io/lizhian/oce-go:v0.1.0}
+    image: ${OCE_IMAGE:-oce-go:v0.1.0}
     build: .
     ports:
       - "127.0.0.1:${OCE_PORT:-8986}:8986"
@@ -8,6 +8,9 @@ services:
       - oce-data:/home/oce/.oce-go
     extra_hosts:
       - "host.docker.internal:host-gateway"
+    env_file:
+      - path: .env
+        required: false
     environment:
       HOST: 0.0.0.0
       PORT: "8986"

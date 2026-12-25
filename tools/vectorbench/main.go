@@ -9,6 +9,7 @@ import (
 	"flag"
 	"fmt"
 	"log"
+	"maps"
 	"math"
 	"math/rand/v2"
 	"os"
@@ -33,11 +34,6 @@ type record map[string]any
 
 func write(v record) {
 	if err := json.NewEncoder(os.Stdout).Encode(v); err != nil {
-		log.Fatal(err)
-	}
-}
-func must(err error) {
-	if err != nil {
 		log.Fatal(err)
 	}
 }
@@ -81,6 +77,7 @@ func run() error {
 	queries := flag.Int("queries", 12, "independent query vectors")
 	iterations := flag.Int("n", 32, "timed queries per concurrency level")
 	ef := flag.Int("ef", 512, "HNSW query ef")
+	mixed := flag.Bool("mixed", false, "include exact checks and concurrent writes, deletions and reads")
 	flag.Parse()
 	if *queries < 1 || *iterations < 1 {
 		return fmt.Errorf("positive queries and n required")
@@ -138,7 +135,7 @@ func run() error {
 	truthByScope := map[int][][]vector.Hit{}
 	for _, size := range strings.Split(*sizes, ",") {
 		target, err := strconv.Atoi(size)
-		if err != nil || target <= count || target%10 != 0 {
+		if err != nil || target < top || target <= count || target%10 != 0 {
 			return fmt.Errorf("invalid size: %s", size)
 		}
 		start := time.Now()
@@ -209,7 +206,7 @@ func run() error {
 			return err
 		}
 		write(record{"rows": count, "path_rows": count / 10, "wall_s": time.Since(start).Seconds(), "upsert_s": writes.Seconds(), "optimize_s": optimize.Seconds(), "reopen_ms": reopen.Milliseconds(), "first_query_ms": time.Since(before).Milliseconds(), "disk_bytes": disk, "peak_rss": peak.Load()})
-		for _, size := range []int{1000, 10000, 50000, 100000} {
+		for _, size := range slices.Sorted(maps.Keys(truthByScope)) {
 			answers := truthByScope[size]
 			if answers == nil {
 				continue
@@ -260,6 +257,11 @@ func run() error {
 			write(record{"rows": count, "parallel": n, "n": *iterations, "failures": failures.Load(), "p50_ms": at(.5), "p95_ms": at(.95), "p99_ms": at(.99), "qps": float64(*iterations) / time.Since(start).Seconds(), "peak_rss": peak.Load()})
 			if failures.Load() > 0 {
 				return fmt.Errorf("query failures")
+			}
+		}
+		if *mixed {
+			if err := exercise(ctx, pair, files, vectors, truthByScope, *ef); err != nil {
+				return err
 			}
 		}
 	}

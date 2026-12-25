@@ -1,0 +1,38 @@
+{
+  "flask": {
+    "commit": "22d924701a6ae2e4cd01e9a15bbaf3946094af65",
+    "chunks": 562,
+    "chunk_rows_sha256": "453cae22063cd466c9894f1827fee51ceee03e63da7f530832726b86fffb3045",
+    "queries": 100,
+    "ordered_path_matches": 100,
+    "ordered_paths_sha256": "d75917278b418bec5f4c02bc0f1cabc62b21c2d2d528c7feb777fc093ada88de",
+    "go": {
+      "files": 225,
+      "top1": 47,
+      "mean_ndcg_at_10": 0.5939285760534574
+    },
+    "python": {
+      "files": 225,
+      "top1": 47,
+      "mean_ndcg_at_10": 0.5939285760534574
+    }
+  },
+  "cc-switch": {
+    "commit": "40cac1a68edf8c9e7b3a89125cf40bb93a348404",
+    "chunks": 8468,
+    "chunk_rows_sha256": "11a7cee76d136b6ad03c4d6a02622ea58422a9805704b1efb033743a98269c2f",
+    "queries": 100,
+    "ordered_path_matches": 100,
+    "ordered_paths_sha256": "31ffdbb14b267ebabf526229084e0f9df78c0cdd55c5258bddb6bb6dbdfe6c56",
+    "go": {
+      "files": 951,
+      "top1": 29,
+      "mean_ndcg_at_10": 0.3355951578300377
+    },
+    "python": {
+      "files": 951,
+      "top1": 29,
+      "mean_ndcg_at_10": 0.3355951578300377
+    }
+  }
+}

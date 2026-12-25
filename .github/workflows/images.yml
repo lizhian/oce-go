@@ -46,6 +46,7 @@ jobs:
             test "$(docker inspect --format '{{.Architecture}}' "oce-go:$VERSION")" = "$arch"
             docker tag "oce-go:$VERSION" "$IMAGE:$VERSION-$arch"
             docker push "$IMAGE:$VERSION-$arch"
+            docker image rm "oce-go:$VERSION"
           done
           docker buildx imagetools create -t "$IMAGE:$VERSION" "$IMAGE:$VERSION-amd64" "$IMAGE:$VERSION-arm64"
           docker buildx imagetools inspect "$IMAGE:$VERSION"

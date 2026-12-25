@@ -102,6 +102,18 @@ jobs:
           docker build --build-arg VERSION="$VERSION" --build-arg COMMIT="$GITHUB_SHA" -t "oce-go:$VERSION" .
           docker run --rm "oce-go:$VERSION" version
           python3 tests/smoke.py "oce-go:$VERSION"
+      - name: Check offline startup and diagnostics for unsuitable storage
+        run: |
+          volume=$(docker volume create)
+          trap 'docker volume rm "$volume"' EXIT
+          run_offline() {
+            docker run --rm --network none -e EMBED_ENABLED=false -v "$volume:/home/oce/.oce-go" "oce-go:$VERSION" "$@"
+          }
+          run_offline init
+          run_offline doctor
+          if docker run --rm --network none --read-only "oce-go:$VERSION" init --data-dir /readonly; then exit 1; fi
+          if timeout 60 docker run --rm --network none --tmpfs /home/oce/.oce-go:rw,noexec,mode=1777,size=256m "oce-go:$VERSION" serve > noexec.log 2>&1; then exit 1; fi
+          grep -Ei 'failed to map|permission denied|operation not permitted' noexec.log
       - if: inputs.version && inputs.version != 'dev'
         run: docker save "oce-go:$VERSION" | gzip -1 > "oce-go-$VERSION-docker-linux-${{ matrix.arch }}.tar.gz"
       - if: inputs.version && inputs.version != 'dev'
