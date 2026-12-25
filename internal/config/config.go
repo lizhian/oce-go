@@ -5,11 +5,13 @@ import (
 	"encoding/hex"
 	"errors"
 	"fmt"
+	"maps"
 	"math"
 	"net/url"
 	"os"
 	"path/filepath"
 	"reflect"
+	"slices"
 	"strconv"
 	"strings"
 
@@ -176,34 +178,41 @@ func set(f reflect.Value, t reflect.StructTag, raw string) error {
 
 type Hot map[string]map[string]any
 
-// Only writable, non-secret fields appear in the benchmark API.
-func (c *Config) hotFields() map[string]map[string]reflect.Value {
-	out := map[string]map[string]reflect.Value{}
-	for group, p := range map[string]any{"retrieval": &c.Search, "milvus": &c.Vector, "rerank": &c.Rerank, "flags": &c.LLM} {
-		out[group] = map[string]reflect.Value{}
-		v := reflect.ValueOf(p).Elem()
-		for j := 0; j < v.NumField(); j++ {
-			name := v.Type().Field(j).Tag.Get("json")
-			if name == "-" || (group == "milvus" && name != "hnsw_ef_search") || (group == "rerank" && name != "top_n" && name != "min_score") || group == "flags" {
-				continue
-			}
-			out[group][name] = v.Field(j)
-		}
-	}
-	out["flags"]["rerank_enabled"] = reflect.ValueOf(&c.Rerank.Enabled).Elem()
-	out["flags"]["llm_rerank_enabled"] = reflect.ValueOf(&c.LLM.RerankEnabled).Elem()
-	return out
+type hotField struct {
+	value reflect.Value
+	tag   reflect.StructTag
 }
 
-func (c Config) Effective() Hot {
-	snap := Hot{}
-	for group, fields := range c.hotFields() {
-		snap[group] = map[string]any{}
-		for k, v := range fields {
-			snap[group][k] = v.Interface()
+// The legacy name "milvus" belongs to the wire contract, not the storage engine.
+func (c *Config) hotFields() map[string]map[string]hotField {
+	out := map[string]map[string]hotField{}
+	for group, ptr := range map[string]any{"retrieval": &c.Search, "rerank": &c.Rerank, "milvus": &c.Vector} {
+		v := reflect.ValueOf(ptr).Elem()
+		out[group] = map[string]hotField{}
+		for i := 0; i < v.NumField(); i++ {
+			tag := v.Type().Field(i).Tag
+			key := tag.Get("json")
+			if key == "-" || group == "milvus" && key != "hnsw_ef_search" || group == "rerank" && key != "top_n" && key != "min_score" {
+				continue
+			}
+			out[group][key] = hotField{v.Field(i), tag}
 		}
 	}
-	return snap
+	out["flags"] = map[string]hotField{
+		"rerank_enabled":     {value: reflect.ValueOf(&c.Rerank.Enabled).Elem()},
+		"llm_rerank_enabled": {value: reflect.ValueOf(&c.LLM.RerankEnabled).Elem()},
+	}
+	return out
+}
+func (c Config) Effective() Hot {
+	out := Hot{}
+	for group, fields := range c.hotFields() {
+		out[group] = map[string]any{}
+		for k, f := range fields {
+			out[group][k] = f.value.Interface()
+		}
+	}
+	return out
 }
 
 type PatchError struct {
@@ -212,38 +221,29 @@ type PatchError struct {
 }
 
 func (e *PatchError) Error() string { return e.Message }
-
 func (c Config) Patched(patch Hot, pathsBuilt bool) (Config, error) {
 	groups := c.hotFields()
-	for group, values := range patch {
-		fields, ok := groups[group]
-		if !ok {
-			continue
+	for _, group := range []string{"retrieval", "flags", "milvus", "rerank"} {
+		fields, values := groups[group], patch[group]
+		var unknown []string
+		for k := range values {
+			if _, ok := fields[k]; !ok {
+				unknown = append(unknown, k)
+			}
+		}
+		if len(unknown) > 0 {
+			slices.Sort(unknown)
+			return c, &PatchError{"HOT_CONFIG_UNKNOWN_FIELD", "unknown " + group + " field(s): " + strings.Join(unknown, ", "), map[string]any{"group": group, "unknown": unknown, "allowed": slices.Sorted(maps.Keys(fields))}}
 		}
 		for k, raw := range values {
-			v, ok := fields[k]
-			if !ok {
-				return c, &PatchError{"HOT_CONFIG_UNKNOWN_FIELD", "unknown " + group + " field(s): " + k, map[string]any{"group": group, "unknown": []string{k}}}
-			}
-			var tag reflect.StructTag
-			for _, typ := range []any{c.Search, c.Vector, c.Rerank} {
-				t := reflect.TypeOf(typ)
-				for j := 0; j < t.NumField(); j++ {
-					if t.Field(j).Tag.Get("json") == k {
-						tag = t.Field(j).Tag
-					}
-				}
-			}
-			if raw == nil {
-				return c, &PatchError{"HOT_CONFIG_INVALID", "invalid " + k, nil}
-			}
-			if err := set(v, tag, fmt.Sprint(raw)); err != nil {
-				return c, &PatchError{"HOT_CONFIG_INVALID", fmt.Sprintf("%s: %v", k, err), nil}
+			f := fields[k]
+			if raw == nil || set(f.value, f.tag, fmt.Sprint(raw)) != nil {
+				return c, &PatchError{"HOT_CONFIG_OUT_OF_RANGE", group + " patch failed validation", map[string]any{"group": group, "errors": []map[string]any{{"loc": []string{k}, "input": raw, "type": "value_error", "msg": "invalid parameter value"}}}}
 			}
 		}
 	}
 	if c.Search.PathIndexEnabled && !pathsBuilt {
-		return c, &PatchError{"HOT_CONFIG_UNSUPPORTED", "cannot enable path_index_enabled at runtime", map[string]any{"field": "path_index_enabled"}}
+		return c, &PatchError{"HOT_CONFIG_UNSUPPORTED", "cannot enable path_index_enabled at runtime: no path index client (service started with PATH_INDEX_ENABLED=false, so no path vectors are being written); restart with it enabled to benchmark path boost", map[string]any{"field": "path_index_enabled"}}
 	}
 	return c, nil
 }

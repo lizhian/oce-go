@@ -1,0 +1,569 @@
+{
+  "DELETE /admin/credentials/{credential_id}": [
+    [
+      204,
+      null
+    ],
+    [
+      404,
+      {
+        "detail": "credential not found"
+      }
+    ],
+    [
+      204,
+      null
+    ]
+  ],
+  "GET /admin/bench/retrieval-config": [
+    [
+      200,
+      {
+        "effective": {
+          "flags": {
+            "llm_rerank_enabled": false,
+            "rerank_enabled": false
+          },
+          "milvus": {
+            "hnsw_ef_search": 512
+          },
+          "rerank": {
+            "min_score": 0.05,
+            "top_n": 10
+          },
+          "retrieval": {
+            "confidence_floor": 0.0,
+            "default_top_k": 30,
+            "exact_max_scope_blobs": 2000,
+            "exact_timeout_seconds": 2.0,
+            "final_select_k": 10,
+            "intent_classification_enabled": true,
+            "intent_provider_base_url": "https://api.typesafe.ai",
+            "intent_provider_cache_size": 1024,
+            "intent_provider_enabled": true,
+            "intent_provider_min_confidence": 0.6,
+            "intent_provider_model": "jev-latest",
+            "intent_provider_timeout_seconds": 3.0,
+            "max_chunks_per_path": 2,
+            "max_context_chars": 32000,
+            "overlap_threshold": 0.6,
+            "path_boost_weight": 0.5,
+            "path_index_enabled": true,
+            "per_query_top_k": 20,
+            "query_decomposition_enabled": true,
+            "query_facet_weight": 0.75,
+            "query_max_queries": 4,
+            "query_min_facet_chars": 8,
+            "query_rewrite_enabled": false,
+            "query_rewrite_model": "Qwen/Qwen2.5-7B-Instruct",
+            "query_rewrite_num": 3,
+            "rrf_k": 60,
+            "vector_threshold": 0.0
+          }
+        },
+        "generation": 0,
+        "reranker_reloaded": null
+      }
+    ],
+    [
+      200,
+      {
+        "effective": {
+          "flags": {
+            "llm_rerank_enabled": false,
+            "rerank_enabled": false
+          },
+          "milvus": {
+            "hnsw_ef_search": 72
+          },
+          "rerank": {
+            "min_score": 0.05,
+            "top_n": 10
+          },
+          "retrieval": {
+            "confidence_floor": 0.0,
+            "default_top_k": 12,
+            "exact_max_scope_blobs": 2000,
+            "exact_timeout_seconds": 2.0,
+            "final_select_k": 10,
+            "intent_classification_enabled": true,
+            "intent_provider_base_url": "https://api.typesafe.ai",
+            "intent_provider_cache_size": 1024,
+            "intent_provider_enabled": true,
+            "intent_provider_min_confidence": 0.6,
+            "intent_provider_model": "jev-latest",
+            "intent_provider_timeout_seconds": 3.0,
+            "max_chunks_per_path": 2,
+            "max_context_chars": 32000,
+            "overlap_threshold": 0.6,
+            "path_boost_weight": 0.5,
+            "path_index_enabled": true,
+            "per_query_top_k": 20,
+            "query_decomposition_enabled": true,
+            "query_facet_weight": 0.75,
+            "query_max_queries": 4,
+            "query_min_facet_chars": 8,
+            "query_rewrite_enabled": false,
+            "query_rewrite_model": "Qwen/Qwen2.5-7B-Instruct",
+            "query_rewrite_num": 3,
+            "rrf_k": 60,
+            "vector_threshold": 0.0
+          }
+        },
+        "generation": 1,
+        "reranker_reloaded": null
+      }
+    ]
+  ],
+  "GET /admin/credentials": [
+    [
+      200,
+      {
+        "credentials": []
+      }
+    ]
+  ],
+  "GET /admin/queue": [
+    [
+      200,
+      {
+        "db_pending": 0,
+        "enabled": false,
+        "inflight": 0,
+        "main_size": 0
+      }
+    ]
+  ],
+  "GET /admin/reports/index-inventory": [
+    [
+      200,
+      {
+        "blob_by_language": [
+          {
+            "count": 2,
+            "key": "python"
+          }
+        ],
+        "blob_by_status": [
+          {
+            "count": 2,
+            "key": "ready"
+          }
+        ],
+        "blob_chunk_links": 2,
+        "blob_content_bytes": 75,
+        "blob_retrying": 0,
+        "blob_total": 2,
+        "chain_stale_30d": 0,
+        "chain_stale_7d": 0,
+        "chain_total": 1,
+        "chunk_by_type": [
+          {
+            "count": 2,
+            "key": "ast"
+          }
+        ],
+        "chunk_content_bytes": 73,
+        "chunk_pending_embed": 0,
+        "chunk_total": 2,
+        "staging_rows": 0,
+        "symbol_by_kind": [
+          {
+            "count": 2,
+            "key": "definition"
+          }
+        ],
+        "symbol_total": 2
+      }
+    ]
+  ],
+  "GET /health": [
+    [
+      200,
+      {
+        "status": "ok"
+      }
+    ]
+  ],
+  "GET /version": [
+    [
+      200,
+      {
+        "name": "oce",
+        "version": "0.3.1"
+      }
+    ]
+  ],
+  "PATCH /admin/credentials/{credential_id}": [
+    [
+      200,
+      {
+        "api_key_last4": "4321",
+        "dimensions": null,
+        "endpoint": null,
+        "id": 1,
+        "input_overlap_chars": null,
+        "kind": "rerank",
+        "max_batch_chars": null,
+        "max_batch_size": null,
+        "max_candidates": null,
+        "max_input_chars": null,
+        "min_score": null,
+        "model": "fixture",
+        "name": "sample",
+        "note": "new",
+        "num_rewrites": null,
+        "output_top_k": null,
+        "priority": 70,
+        "provider": null,
+        "rate_limit": null,
+        "snippet_chars": null,
+        "status": "active",
+        "timeout_seconds": 30,
+        "top_n": null,
+        "tpm_limit": null
+      }
+    ]
+  ],
+  "POST /admin/bench/retrieval-config": [
+    [
+      200,
+      {
+        "effective": {
+          "flags": {
+            "llm_rerank_enabled": false,
+            "rerank_enabled": false
+          },
+          "milvus": {
+            "hnsw_ef_search": 72
+          },
+          "rerank": {
+            "min_score": 0.05,
+            "top_n": 10
+          },
+          "retrieval": {
+            "confidence_floor": 0.0,
+            "default_top_k": 12,
+            "exact_max_scope_blobs": 2000,
+            "exact_timeout_seconds": 2.0,
+            "final_select_k": 10,
+            "intent_classification_enabled": true,
+            "intent_provider_base_url": "https://api.typesafe.ai",
+            "intent_provider_cache_size": 1024,
+            "intent_provider_enabled": true,
+            "intent_provider_min_confidence": 0.6,
+            "intent_provider_model": "jev-latest",
+            "intent_provider_timeout_seconds": 3.0,
+            "max_chunks_per_path": 2,
+            "max_context_chars": 32000,
+            "overlap_threshold": 0.6,
+            "path_boost_weight": 0.5,
+            "path_index_enabled": true,
+            "per_query_top_k": 20,
+            "query_decomposition_enabled": true,
+            "query_facet_weight": 0.75,
+            "query_max_queries": 4,
+            "query_min_facet_chars": 8,
+            "query_rewrite_enabled": false,
+            "query_rewrite_model": "Qwen/Qwen2.5-7B-Instruct",
+            "query_rewrite_num": 3,
+            "rrf_k": 60,
+            "vector_threshold": 0.0
+          }
+        },
+        "generation": 1,
+        "reranker_reloaded": false
+      }
+    ],
+    [
+      422,
+      {
+        "detail": {
+          "allowed": [
+            "confidence_floor",
+            "default_top_k",
+            "exact_max_scope_blobs",
+            "exact_timeout_seconds",
+            "final_select_k",
+            "intent_classification_enabled",
+            "intent_provider_base_url",
+            "intent_provider_cache_size",
+            "intent_provider_enabled",
+            "intent_provider_min_confidence",
+            "intent_provider_model",
+            "intent_provider_timeout_seconds",
+            "max_chunks_per_path",
+            "max_context_chars",
+            "overlap_threshold",
+            "path_boost_weight",
+            "path_index_enabled",
+            "per_query_top_k",
+            "query_decomposition_enabled",
+            "query_facet_weight",
+            "query_max_queries",
+            "query_min_facet_chars",
+            "query_rewrite_enabled",
+            "query_rewrite_model",
+            "query_rewrite_num",
+            "rrf_k",
+            "vector_threshold"
+          ],
+          "code": "HOT_CONFIG_UNKNOWN_FIELD",
+          "group": "retrieval",
+          "message": "unknown retrieval field(s): secret",
+          "unknown": [
+            "secret"
+          ]
+        }
+      }
+    ]
+  ],
+  "POST /admin/credentials": [
+    [
+      201,
+      {
+        "api_key_last4": "4321",
+        "dimensions": null,
+        "endpoint": null,
+        "id": 1,
+        "input_overlap_chars": null,
+        "kind": "rerank",
+        "max_batch_chars": null,
+        "max_batch_size": null,
+        "max_candidates": null,
+        "max_input_chars": null,
+        "min_score": null,
+        "model": "fixture",
+        "name": "sample",
+        "note": null,
+        "num_rewrites": null,
+        "output_top_k": null,
+        "priority": 11,
+        "provider": null,
+        "rate_limit": null,
+        "snippet_chars": null,
+        "status": "active",
+        "timeout_seconds": 30,
+        "top_n": null,
+        "tpm_limit": null
+      }
+    ],
+    [
+      409,
+      {
+        "detail": "[CREDENTIAL_CONFLICT] 该 kind + model 下已存在相同 api_key 的凭据"
+      }
+    ]
+  ],
+  "POST /admin/credentials/reload": [
+    [
+      200,
+      {
+        "pool_size": 1,
+        "reason": null,
+        "reloaded": true
+      }
+    ],
+    [
+      200,
+      {
+        "pool_size": 1,
+        "reason": null,
+        "reloaded": true
+      }
+    ]
+  ],
+  "POST /admin/credentials/{credential_id}/duplicate": [
+    [
+      201,
+      {
+        "api_key_last4": "4321",
+        "dimensions": null,
+        "endpoint": null,
+        "id": 2,
+        "input_overlap_chars": null,
+        "kind": "query_rewrite",
+        "max_batch_chars": null,
+        "max_batch_size": null,
+        "max_candidates": null,
+        "max_input_chars": null,
+        "min_score": null,
+        "model": "fixture",
+        "name": "other",
+        "note": "new",
+        "num_rewrites": null,
+        "output_top_k": null,
+        "priority": 70,
+        "provider": null,
+        "rate_limit": null,
+        "snippet_chars": null,
+        "status": "active",
+        "timeout_seconds": 30,
+        "top_n": null,
+        "tpm_limit": null
+      }
+    ]
+  ],
+  "POST /admin/gc": [
+    [
+      200,
+      {
+        "deletable_blobs": 0,
+        "deleted_blobs": 0,
+        "deleted_chains": 0,
+        "dry_run": true,
+        "expired_blobs": 0,
+        "expired_chains": 0,
+        "skipped_inflight": 0,
+        "ttl_days": 30
+      }
+    ]
+  ],
+  "POST /admin/queue/requeue-stale": [
+    [
+      200,
+      {
+        "requeued_count": 0
+      }
+    ]
+  ],
+  "POST /admin/queue/reset": [
+    [
+      200,
+      {
+        "db_pending": 0,
+        "queue_size": 0,
+        "removed": 0,
+        "requeued": 0
+      }
+    ]
+  ],
+  "POST /agents/blob-status": [
+    [
+      200,
+      {
+        "checkpoint_not_found": true,
+        "nonindexed_blob_names": [],
+        "unknown_blob_names": []
+      }
+    ]
+  ],
+  "POST /agents/codebase-retrieval": [
+    [
+      400,
+      {
+        "detail": "[SCOPE_REQUIRED] 检索必须声明工作集：提供 checkpoint_id 或 added_blobs"
+      }
+    ],
+    [
+      400,
+      {
+        "detail": "[INVALID_CHECKPOINT_TOKEN] Invalid checkpoint token format: bad"
+      }
+    ],
+    [
+      404,
+      {
+        "detail": "[NEEDS_RESET] checkpoint 链不存在（服务端状态丢失）"
+      }
+    ],
+    [
+      200,
+      {
+        "codebase_retrieval_total_tokens": 1,
+        "formatted_retrieval": "The following code sections were retrieved:\nPath: a.py\nLines: 1-2\n     1\tdef calculate_total(x):\n     2\t    return x * 2"
+      }
+    ],
+    [
+      200,
+      {
+        "codebase_retrieval_total_tokens": 0,
+        "formatted_retrieval": "The following code sections were retrieved:"
+      }
+    ]
+  ],
+  "POST /batch-upload": [
+    [
+      422,
+      {
+        "detail": [
+          {
+            "input": {
+              "path": ""
+            },
+            "loc": [
+              "body",
+              "blobs",
+              0,
+              "content"
+            ],
+            "msg": "Field required",
+            "type": "missing"
+          },
+          {
+            "ctx": {
+              "min_length": 1
+            },
+            "input": "",
+            "loc": [
+              "body",
+              "blobs",
+              0,
+              "path"
+            ],
+            "msg": "String should have at least 1 character",
+            "type": "string_too_short"
+          }
+        ]
+      }
+    ],
+    [
+      200,
+      {
+        "blob_names": [
+          "717d9e51cbe1cee285cf437d5bec9870a530378b8f4946f4e4fcfd9721bf060a",
+          "6556ddede95581944b831dc022c59f158e2513a20ea37253b0a96cb7e5cc6051"
+        ]
+      }
+    ]
+  ],
+  "POST /checkpoint-blobs": [
+    [
+      200,
+      {
+        "new_checkpoint_id": "CHAIN:1"
+      }
+    ],
+    [
+      200,
+      {
+        "new_checkpoint_id": "CHAIN:2"
+      }
+    ]
+  ],
+  "POST /find-missing": [
+    [
+      401,
+      {
+        "detail": {
+          "error": {
+            "code": "invalid_api_key",
+            "message": "Invalid API key provided",
+            "param": null,
+            "type": "invalid_request_error"
+          }
+        }
+      }
+    ],
+    [
+      200,
+      {
+        "nonindexed_blob_names": [],
+        "unknown_memory_names": [
+          "717d9e51cbe1cee285cf437d5bec9870a530378b8f4946f4e4fcfd9721bf060a",
+          "6556ddede95581944b831dc022c59f158e2513a20ea37253b0a96cb7e5cc6051"
+        ]
+      }
+    ]
+  ]
+}

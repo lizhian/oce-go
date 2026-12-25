@@ -53,7 +53,7 @@ def port():
 
 @contextmanager
 def service(root, env):
-    proc = subprocess.Popen([BINARY, "serve", "--data-dir", root], env=env)
+    proc = subprocess.Popen([BINARY, "serve", "--data-dir", root, "--port", env["PORT"]], env=env)
     try:
         for _ in range(600):
             if proc.poll() is not None:

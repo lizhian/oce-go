@@ -52,3 +52,14 @@ func PathDocument(name string) string {
 	}
 	return strings.Join(out, " ")
 }
+
+func ChunkType(lang string) string {
+	if grammars[lang] != "" {
+		return "ast"
+	}
+	switch lang {
+	case "jsp", "vue", "svelte", "markdown":
+		return lang
+	}
+	return "recursive"
+}

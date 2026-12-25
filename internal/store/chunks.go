@@ -12,11 +12,18 @@ import (
 )
 
 func Locate(b Blob, chunks []chunking.Chunk) []Hit {
-	hits := make([]Hit, len(chunks))
-	for i, c := range chunks {
+	// Multiple AST windows can resolve to the same capped source lines.
+	// Collapse occurrences before both embedding and insertion, as in SQL OCE.
+	seen := make(map[string]bool, len(chunks))
+	hits := make([]Hit, 0, len(chunks))
+	for _, c := range chunks {
 		h := Hash(c.Content)
 		id := Hash(fmt.Sprintf("%s\n%s\n%d:%d", b.Name, h, c.Start, c.End))
-		hits[i] = Hit{ID: id, File: b.ID, Name: b.Name, Hash: h, Path: b.Path, Content: c.Content, Start: c.Start, End: c.End}
+		if seen[id] {
+			continue
+		}
+		seen[id] = true
+		hits = append(hits, Hit{ID: id, File: b.ID, Name: b.Name, Hash: h, Path: b.Path, Content: c.Content, Start: c.Start, End: c.End})
 	}
 	return hits
 }
@@ -33,7 +40,7 @@ func (d *DB) CommitChunks(ctx context.Context, gen string, b Blob, hits []Hit, r
 			return err
 		}
 		for i, h := range hits {
-			if _, err := tx.ExecContext(ctx, "INSERT OR IGNORE INTO chunks(hash,content) VALUES(?,?)", h.Hash, h.Content); err != nil {
+			if _, err := tx.ExecContext(ctx, "INSERT OR IGNORE INTO chunks(hash,content,kind) VALUES(?,?,?)", h.Hash, h.Content, chunking.ChunkType(b.Language)); err != nil {
 				return err
 			}
 			if _, err := tx.ExecContext(ctx, "INSERT INTO blob_chunks(gen,file_id,id,hash,start,end) VALUES(?,?,?,?,?,?)", gen, b.ID, h.ID, h.Hash, h.Start, h.End); err != nil {
@@ -116,9 +123,12 @@ func (d *DB) Exact(ctx context.Context, gen string, scope []int64, symbols []str
 	if _, err = conn.ExecContext(ctx, "INSERT INTO oce_scope SELECT value FROM json_each(?)", jsonArray(scope)); err != nil {
 		return nil, err
 	}
+	// Upstream SQLite uses the covering (identifier, blob_name, content_hash)
+	// index. Make its tie order explicit before deduplication and scoring.
 	rows, err := readHits(ctx, conn, "SELECT "+hitCols+`,CASE WHEN s.endpoint THEN 1.0 ELSE 0.95 END`+hitFrom+`
  JOIN symbol_occurrences s ON bc.id=s.chunk_id AND bc.gen=s.gen
- JOIN oce_scope scope ON scope.id=s.file_id WHERE s.gen=? AND s.symbol IN (SELECT value FROM json_each(?)) AND b.status='ready' LIMIT ?`, gen, jsonArray(symbols), k*20)
+ JOIN oce_scope scope ON scope.id=s.file_id WHERE s.gen=? AND s.symbol IN (SELECT value FROM json_each(?)) AND b.status='ready'
+ ORDER BY s.symbol,b.name,bc.hash,bc.start,bc.end LIMIT ?`, gen, jsonArray(symbols), k*20)
 	if err != nil {
 		return nil, err
 	}

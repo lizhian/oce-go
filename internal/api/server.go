@@ -50,6 +50,7 @@ func New(e *engine.Engine) (http.Handler, error) {
 	s.add("POST", "/agents/blob-status", 200, s.status)
 	s.add("POST", "/agents/codebase-retrieval", 200, s.retrieve)
 	s.admin()
+	s.reports()
 	handler, err := mux.BuildMux()
 	if err != nil {
 		return nil, err
@@ -142,7 +143,11 @@ func errorDetail(err error) (int, any) {
 	case errors.As(err, &re):
 		return re.code, re.detail
 	case errors.As(err, &patch):
-		return 422, object{"message": patch.Message, "code": patch.Code, "details": patch.Details}
+		detail := object{"message": patch.Message, "code": patch.Code}
+		for k, v := range patch.Details {
+			detail[k] = v
+		}
+		return 422, detail
 	case errors.Is(err, store.ErrScope):
 		return 400, "[SCOPE_REQUIRED] " + err.Error()
 	case errors.Is(err, store.ErrToken):

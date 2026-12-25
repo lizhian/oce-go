@@ -56,3 +56,15 @@ func TestChunkScopeAndGeneration(t *testing.T) {
 		t.Fatal(active, err)
 	}
 }
+
+func TestRepeatedASTSpan(t *testing.T) {
+	b := Blob{ID: 13, Name: Hash("src/icons/index.ts"), Path: "src/icons/index.ts"}
+	same := chunking.Chunk{Start: 75, End: 75, Content: "export const icon = 'large path'"}
+	other := same
+	other.Start = 76
+	other.End = 76
+	hits := Locate(b, []chunking.Chunk{same, same, other})
+	if len(hits) != 2 || hits[0].ID == hits[1].ID {
+		t.Fatalf("expected 2 distinct occurrences, got %d", len(hits))
+	}
+}

@@ -55,3 +55,10 @@ func (d *DB) Tx(ctx context.Context, fn func(*sql.Tx) error) error {
 	}
 	return tx.Commit()
 }
+
+func init() {
+	migrations.Register(func(app core.App) error {
+		_, err := app.DB().NewQuery("ALTER TABLE chunks ADD COLUMN kind TEXT NOT NULL DEFAULT 'unknown'").Execute()
+		return err
+	}, nil, "1798156801_chunk_kind.go")
+}

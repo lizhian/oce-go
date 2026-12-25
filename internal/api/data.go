@@ -27,17 +27,32 @@ func (s server) upload(r *http.Request) (any, error) {
 		return nil, err
 	}
 	files := make([]store.Upload, len(in.Blobs))
+	var issues []object
 	for i, b := range in.Blobs {
-		if b.Path == nil {
-			return nil, validation("missing", "Field required", "body", "blobs", i, "path")
+		problem := func(field, typ, msg string, input any) object {
+			return object{"type": typ, "msg": msg, "loc": []any{"body", "blobs", i, field}, "input": input}
 		}
-		if *b.Path == "" {
-			return nil, validation("string_too_short", "String should have at least 1 character", "body", "blobs", i, "path")
+		// Do not echo source text in validation failures.
+		meta := object{}
+		if b.Path != nil {
+			meta["path"] = *b.Path
 		}
 		if b.Content == nil {
-			return nil, validation("missing", "Field required", "body", "blobs", i, "content")
+			issues = append(issues, problem("content", "missing", "Field required", meta))
 		}
-		files[i] = store.Upload{Path: *b.Path, Content: *b.Content}
+		if b.Path == nil {
+			issues = append(issues, problem("path", "missing", "Field required", meta))
+		} else if *b.Path == "" {
+			issue := problem("path", "string_too_short", "String should have at least 1 character", "")
+			issue["ctx"] = object{"min_length": 1}
+			issues = append(issues, issue)
+		}
+		if b.Path != nil && b.Content != nil {
+			files[i] = store.Upload{Path: *b.Path, Content: *b.Content}
+		}
+	}
+	if len(issues) > 0 {
+		return nil, &responseError{422, issues}
 	}
 	names, err := s.e.Upload(r.Context(), files, in.Checkpoint)
 	return object{"blob_names": names}, err
