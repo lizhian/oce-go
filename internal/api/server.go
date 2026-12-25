@@ -12,8 +12,6 @@ import (
 	"io"
 	"log/slog"
 	"net/http"
-	"os"
-	"path/filepath"
 	"strings"
 	"time"
 
@@ -56,16 +54,9 @@ func New(e *engine.Engine) (http.Handler, error) {
 		return nil, err
 	}
 	cfg := e.State().Settings
-	ui := filepath.Join(cfg.Dir, "ui")
-	if info, err := os.Stat(filepath.Join(ui, "index.html")); err == nil && info.Mode().IsRegular() {
-		root, err := os.OpenRoot(ui)
-		if err != nil {
-			return nil, err
-		}
-		wrapper := http.NewServeMux()
-		wrapper.Handle("/ui/", http.StripPrefix("/ui/", http.FileServerFS(root.FS())))
-		wrapper.Handle("/", handler)
-		handler = wrapper
+	handler, err = withAdminUI(handler, cfg.Dir)
+	if err != nil {
+		return nil, err
 	}
 	return cors(cfg.Origins, handler), nil
 }

@@ -1,0 +1,58 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta
+      http-equiv="Content-Security-Policy"
+      content="default-src 'self'; script-src 'self'; style-src 'self'; form-action 'none'"
+    />
+    <title>oce-go · 管理面板</title>
+    <link rel="stylesheet" href="panel.css" />
+    <script defer src="panel.js"></script>
+  </head>
+  <body>
+    <header>
+      <div><strong>oce-go</strong> <span>管理面板</span></div>
+      <button hidden id="logout">退出</button>
+    </header>
+    <main>
+      <form id="login">
+        <small>OCE-GO / ADMIN</small>
+        <h1>连接本机服务</h1>
+        <p id="address"></p>
+        <label
+          >管理密钥<input
+            type="password"
+            id="key"
+            autocomplete="current-password"
+            required /></label
+        ><button class="primary">连接</button>
+      </form>
+      <section hidden id="console">
+        <nav aria-label="管理页面"></nav>
+        <div class="row">
+          <h1 id="title"></h1>
+          <select id="window" aria-label="统计周期">
+            <option value="24">近 24 小时</option>
+            <option value="168">近 7 天</option>
+            <option value="720">近 30 天</option></select
+          ><button id="refresh">刷新</button>
+        </div>
+      </section>
+      <p role="status" id="status"></p>
+      <div id="content"></div>
+    </main>
+    <dialog>
+      <form id="editor">
+        <h2></h2>
+        <div id="fields"></div>
+        <div class="row">
+          <button type="button" id="cancel">取消</button
+          ><button class="primary">保存</button>
+        </div>
+        <p role="alert"></p>
+      </form>
+    </dialog>
+  </body>
+</html>

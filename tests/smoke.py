@@ -88,6 +88,10 @@ def check(root, model, image):
 
     try:
         with serve():
+            with urlopen(base + "/ui/", timeout=10) as response:
+                assert response.status == 200
+                assert response.headers.get_content_type() == "text/html"
+                assert b"<script" in response.read()
             body = {
                 "blobs": [
                     {

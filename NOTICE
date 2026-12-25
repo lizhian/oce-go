@@ -8,4 +8,5 @@ Licensed under Apache License 2.0.
 Changes include a Go implementation, single-user service deployment, PocketBase
 and SQLite persistence, Zvec indexes, optional Redis, and offline reindexing.
 The API reference in testdata/upstream was generated from the source above.
-This project is independently maintained. No oce-admin application is bundled.
+This project is independently maintained. The default embedded dashboard is an independent implementation.
+Upstream oce-admin sources and assets are not included in this repository.

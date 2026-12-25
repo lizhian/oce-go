@@ -2,7 +2,7 @@
 
 [开始使用](../README.md) · [配置](configuration.md) · [运维](operations.md)
 
-兼容基线为 [OCE 0.3.1](https://github.com/oce-ai/oce/tree/764c0a7abf8cf321a3ed73b1c0a40a2d99a8a9ea)。仓库的 [OpenAPI 快照](https://github.com/lizhian/oce-go/blob/main/testdata/upstream/openapi.json) 由固定版本的上游应用生成。Go 服务仅提供下表操作和用户可选挂载的静态站点。公开的 `/version` 返回兼容版本，运行 `oce-go version` 查询实际构建标识。
+兼容基线为 [OCE 0.3.1](https://github.com/oce-ai/oce/tree/764c0a7abf8cf321a3ed73b1c0a40a2d99a8a9ea)。仓库的 [OpenAPI 快照](https://github.com/lizhian/oce-go/blob/main/testdata/upstream/openapi.json) 由固定版本的上游应用生成。Go 服务提供下表操作和同源管理面板。当前源码构建的 `GET /` 跳转至 `/ui/`，页面与静态资源公开，管理数据始终需要密钥。公开的 `/version` 返回兼容版本，运行 `oce-go version` 查询实际构建标识。
 
 | 范围 | 鉴权 |
 |---|---|
