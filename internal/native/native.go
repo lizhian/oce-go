@@ -19,7 +19,7 @@ import (
 	sitter "github.com/tree-sitter/go-tree-sitter"
 )
 
-//go:embed assets
+//go:embed assets/*.zip
 var assets embed.FS
 
 type Libraries struct {

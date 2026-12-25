@@ -69,6 +69,22 @@ jobs:
           python tests/e2e.py
           python tests/recovery.py
           OCE_TEST_REDIS_URL=redis://localhost:6379/1 python tests/recovery.py
+          docker stop oce-test-redis
+          if ! command -v redis-server; then
+            sudo apt-get update
+            sudo apt-get install -y redis-server
+          fi
+          python tests/redis_failure.py
+      - name: Exercise the upstream admin panel in Chromium
+        if: matrix.os == 'ubuntu-24.04'
+        run: |
+          git init -q "$RUNNER_TEMP/admin"
+          git -C "$RUNNER_TEMP/admin" fetch --depth=1 https://github.com/oce-ai/oce-admin.git 1d85ec32d85339bfb01b3f4c753c2c6ac729bf1a
+          git -C "$RUNNER_TEMP/admin" checkout -q --detach FETCH_HEAD
+          npm ci --ignore-scripts --prefix "$RUNNER_TEMP/admin"
+          VITE_BASE_PATH=/ui/ npm --prefix "$RUNNER_TEMP/admin" run build
+          npm install --prefix "$RUNNER_TEMP/browser" --ignore-scripts playwright-core@1.66.1
+          PLAYWRIGHT_PACKAGE="$RUNNER_TEMP/browser/package.json" CHROMIUM_BIN="$(command -v google-chrome)" node tests/admin.mjs "$RUNNER_TEMP/admin/dist"
   docker:
     strategy:
       fail-fast: false

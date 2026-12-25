@@ -51,8 +51,8 @@ func (e *Engine) index(ctx context.Context, m *models.Client, id int64, rebuild 
 			return err
 		}
 	}
-	pending := m.Cfg.Embed.Enabled && e.pathsBuilt
-	if pending {
+	pending := e.pathsBuilt
+	if pending && m.Cfg.Embed.Enabled {
 		if err = e.indexPath(ctx, m, b); err != nil {
 			if rebuild {
 				return err
@@ -110,8 +110,12 @@ func (e *Engine) work(ctx context.Context) {
 				slog.Warn("could not persist retry", "err", err)
 			}
 		}
-		if err = e.Queue.Done(ctx, id); err != nil {
-			slog.Warn("queue acknowledgement failed", "err", err)
+		for ctx.Err() == nil {
+			if err = e.Queue.Done(ctx, id); err == nil {
+				break
+			}
+			slog.Warn("retrying queue acknowledgement", "err", err)
+			wait(ctx, time.Second)
 		}
 		if retry {
 			wait(ctx, time.Second)
@@ -154,12 +158,31 @@ func (e *Engine) recover(ctx context.Context) {
 			if err != nil || b.Status != "ready" {
 				continue
 			}
-			if err = e.indexPath(ctx, state.Models, b); err != nil {
+			vec, err := state.Models.Embed(ctx, []string{chunking.PathDocument(b.Path)})
+			if err != nil {
 				continue
 			}
-			if _, err = e.DB.Write.ExecContext(ctx, "UPDATE blobs SET path_pending=0 WHERE id=?", id); err != nil {
-				slog.Warn("mark path indexed", "err", err)
+			if err := e.repairPath(ctx, id, vec[0]); err != nil {
+				slog.Warn("repair path index", "file_id", id, "err", err)
 			}
 		}
 	}
+}
+
+// GC may have removed this file while the model was running.
+func (e *Engine) repairPath(ctx context.Context, id int64, v []float32) error {
+	e.maintenance.Lock()
+	defer e.maintenance.Unlock()
+	b, err := e.DB.Blob(ctx, id)
+	if errors.Is(err, sql.ErrNoRows) {
+		return nil
+	}
+	if err != nil || b.Status != "ready" || !b.PathPending {
+		return err
+	}
+	if err = e.Index.Paths.Upsert([]vector.Entry{{ID: "path_" + b.Name, File: id, Vector: v}}); err != nil {
+		return err
+	}
+	_, err = e.DB.Write.ExecContext(ctx, "UPDATE blobs SET path_pending=0 WHERE id=?", id)
+	return err
 }

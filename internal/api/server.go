@@ -84,6 +84,9 @@ func (s server) add(method, path string, okStatus int, fn action) {
 		var err error
 		if path != "/health" && path != "/version" {
 			err = authorize(r, key, admin)
+			if err == nil && !admin {
+				err = s.e.State().Blocked
+			}
 		}
 		if err == nil {
 			result, err = fn(r)
@@ -160,7 +163,7 @@ func errorDetail(err error) (int, any) {
 		return 422, err.Error()
 	case errors.Is(err, sql.ErrNoRows):
 		return 404, "credential not found"
-	case errors.Is(err, models.ErrNotReady), errors.Is(err, engine.ErrReindex), errors.Is(err, store.ErrDeleting):
+	case errors.Is(err, models.ErrNotReady), errors.Is(err, engine.ErrReindex), errors.Is(err, engine.ErrCredential), errors.Is(err, store.ErrDeleting):
 		return 503, "[SERVICE_NOT_READY] " + err.Error()
 	case errors.Is(err, context.Canceled):
 		return 499, "request cancelled"

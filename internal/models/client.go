@@ -74,12 +74,15 @@ func New(c config.Config, creds []store.Credential, sink func(Usage)) (*Client, 
 	}
 	e, r := active["embed"], active["rerank"]
 	if e.Dimensions != nil && *e.Dimensions != c.Embed.Dimensions {
-		return nil, errors.New("Embedding credential dimensions do not match MILVUS_DENSE_DIM")
+		return nil, errors.New("embedding credential dimensions do not match EMBED_DIMENSIONS")
 	}
 	c.Embed.MaxBatchSize = value(e.MaxBatchSize, c.Embed.MaxBatchSize)
 	c.Embed.MaxBatchChars = value(e.MaxBatchChars, c.Embed.MaxBatchChars)
 	c.Embed.MaxInputChars = value(e.MaxInputChars, c.Embed.MaxInputChars)
 	c.Embed.InputOverlapChars = value(e.InputOverlapChars, c.Embed.InputOverlapChars)
+	if c.Embed.InputOverlapChars >= c.Embed.MaxInputChars {
+		return nil, errors.New("embedding input_overlap_chars must be smaller than max_input_chars")
+	}
 	c.Rerank.TopN = value(r.TopN, c.Rerank.TopN)
 	c.Rerank.MinScore = value(r.MinScore, c.Rerank.MinScore)
 	llm := active["llm_rerank"]

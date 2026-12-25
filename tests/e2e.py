@@ -5,11 +5,8 @@ listeners are local to this test. Use OCE_BIN to test a release artifact.
 """
 
 import asyncio
-from contextlib import contextmanager
-from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 import json
 import os
-from pathlib import Path
 import shutil
 import socket
 import subprocess
@@ -17,7 +14,9 @@ import tempfile
 import threading
 import time
 import urllib.request
-
+from contextlib import contextmanager
+from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+from pathlib import Path
 
 BINARY = Path(os.environ.get("OCE_BIN", "bin/oce-go")).absolute()
 
@@ -95,14 +94,13 @@ async def mcp(project, state, env):
         ],
         env=env,
     )
-    async with stdio_client(params) as (r, w):
-        async with ClientSession(r, w) as session:
-            await session.initialize()
-            result = await session.call_tool(
-                "codebase-retrieval", {"information_request": "calculate_total"}
-            )
-            assert not result.isError and "checkout.py" in str(result.content), result
-            print("MCP retrieval OK")
+    async with stdio_client(params) as (r, w), ClientSession(r, w) as session:
+        await session.initialize()
+        result = await session.call_tool(
+            "codebase-retrieval", {"information_request": "calculate_total"}
+        )
+        assert not result.isError and "checkout.py" in str(result.content), result
+        print("MCP retrieval OK")
 
 
 def run(base, model):
@@ -160,6 +158,7 @@ def run(base, model):
         asyncio.run(mcp(project, base / "mcp", env))
         test_lock = subprocess.run(
             [BINARY, "serve", "--data-dir", data],
+            check=False,
             env=env,
             capture_output=True,
             timeout=15,
@@ -177,13 +176,26 @@ def run(base, model):
         print("Restart, rename and deletion OK")
     env["EMBED_MODEL"] = "offline-test-v2"
     env["EMBED_DIMENSIONS"] = "24"
-    for cmd in ("reindex", "doctor"):
+    for cmd in ("reindex", "optimize", "doctor"):
         subprocess.run(
             [BINARY, cmd, "--data-dir", data], env=env, check=True, timeout=90
         )
     with service(data, env):
         assert "other.go" in cli("retrieve", "welcome")
         print("Reindex with retained checkpoint OK")
+    # An offline copy can be restored under a different path. No runtime
+    # library or Redis data is needed to recover the original workspace.
+    restore = base / "restored service"
+    shutil.copytree(
+        data, restore, ignore=shutil.ignore_patterns("runtime", "logs", "service.lock")
+    )
+    subprocess.run(
+        [BINARY, "doctor", "--data-dir", restore], env=env, check=True, timeout=90
+    )
+    with service(restore, env):
+        assert "other.go" in cli("retrieve", "welcome")
+        assert "billing.py" not in retrieve()
+        print("Offline restore into a new directory OK")
 
 
 if __name__ == "__main__":

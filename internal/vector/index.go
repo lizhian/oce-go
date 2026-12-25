@@ -156,6 +156,32 @@ func (i *Index) Count() (uint64, error) {
 	return s.DocCount, nil
 }
 func (i *Index) Optimize() error { i.mu.Lock(); defer i.mu.Unlock(); return i.collection.Optimize() }
+
+// Verify checks that each stored occurrence belongs to the expected file.
+// Fetching only the scalar column keeps large offline checks bounded.
+func (i *Index) Verify(ids []string, owners map[string]int64) error {
+	i.mu.RLock()
+	defer i.mu.RUnlock()
+	docs, err := i.collection.Fetch(ids, &z.FetchOptions{OutputFields: []string{"file_id"}})
+	if err != nil {
+		return err
+	}
+	defer z.FreeDocs(docs)
+	if len(docs) != len(ids) {
+		return fmt.Errorf("found %d of %d expected vectors", len(docs), len(ids))
+	}
+	for _, doc := range docs {
+		file, err := doc.GetInt64Field("file_id")
+		if err != nil {
+			return err
+		}
+		if want, ok := owners[doc.GetPK()]; !ok || file != want {
+			return errors.New("vector file ownership mismatch")
+		}
+	}
+	return nil
+}
+
 func (i *Index) Delete(file int64) error {
 	i.mu.Lock()
 	defer i.mu.Unlock()

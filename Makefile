@@ -1,12 +1,15 @@
 GOFLAGS := -tags=purego
-export GOFLAGS
+CGO_ENABLED := 1
+export GOFLAGS CGO_ENABLED
+bundle := internal/native/assets/$(shell go env GOOS)-$(shell go env GOARCH).zip
 
 .PHONY: prepare build test race
-prepare:
+prepare: $(bundle)
+$(bundle): tools/prepare/main.go
 	go run ./tools/prepare
-build:
+build: prepare
 	go build -trimpath -o bin/oce-go ./cmd/oce-go
-test:
+test: prepare
 	go test ./...
-race:
+race: prepare
 	go test -race ./...

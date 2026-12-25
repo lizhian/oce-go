@@ -8,16 +8,16 @@ import argparse
 import hashlib
 import json
 import os
-from pathlib import Path
 import re
 import tempfile
 import threading
 import time
 from http.server import ThreadingHTTPServer
+from pathlib import Path
 
+import e2e
 import httpx
 import jsonschema
-import e2e
 
 DOC = json.loads(Path("testdata/upstream/openapi.json").read_text())
 EXPECTED = {(m.upper(), p) for p, methods in DOC["paths"].items() for m in methods}

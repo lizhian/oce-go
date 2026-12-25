@@ -29,7 +29,7 @@ with Path("internal/retrieval/patterns.go").open("w") as out:
         pat = v.pattern.replace("(?<![A-Za-z0-9_$])", "").replace(
             "(?![A-Za-z0-9_$])", ""
         )
-        if v.flags & re.I:
+        if v.flags & re.IGNORECASE:
             pat = "(?i)" + pat
         print(
             "var "
@@ -61,21 +61,20 @@ for file in (
             and isinstance(node.value, str)
             and len(node.value) <= 240
             and not isinstance(getattr(node, "parent", None), ast.Expr)
+        ) and any(
+            k in node.value
+            for k in (" ", "?", chr(96), "？", "。", "在哪里", "_", "/", "\n")
         ):
-            if any(
-                k in node.value
-                for k in (" ", "?", chr(96), "？", "。", "在哪里", "_", "/", "\n")
-            ):
-                samples.add(node.value)
+            samples.add(node.value)
 with Path("testdata/upstream/intent.json").open("w") as out:
     json.dump(
         [
-            dict(
-                query=q,
-                intent=resolve_rules(q).intent.value,
-                symbols=extract_symbols(q),
-                parts=split_independent_clauses(q),
-            )
+            {
+                "query": q,
+                "intent": resolve_rules(q).intent.value,
+                "symbols": extract_symbols(q),
+                "parts": split_independent_clauses(q),
+            }
             for q in sorted(samples)
         ],
         out,

@@ -26,6 +26,7 @@ import (
 )
 
 var ErrReindex = errors.New("embedding space or chunk settings changed; stop the service and run oce-go reindex")
+var ErrCredential = errors.New("invalid saved model configuration; correct it in admin and reload")
 
 type State struct {
 	Settings   config.Config
@@ -41,7 +42,7 @@ type Engine struct {
 	gen         store.Generation
 	chunker     chunking.Chunker
 	live        atomic.Pointer[State]
-	configure   sync.Mutex
+	configure   sync.RWMutex
 	maintenance sync.Mutex
 	worker      sync.WaitGroup
 	cancel      context.CancelFunc
@@ -51,13 +52,19 @@ type Engine struct {
 type profile struct {
 	Model, EndpointHash, Instruction string
 	Dimensions, M, Construction      int
+	MaxInputChars, InputOverlapChars int
 	Chunk                            config.Chunking
 	Paths                            bool
 	Format                           string
 }
 
 func fingerprint(c config.Config) profile {
-	return profile{c.Embed.Model, store.Hash(c.Embed.Endpoint), c.Embed.QueryInstruction, c.Embed.Dimensions, c.Vector.HNSWM, c.Vector.HNSWEFConstruction, c.Chunk, c.Search.PathIndexEnabled, "cast-1.14.3-v1"}
+	return profile{
+		Model: c.Embed.Model, EndpointHash: store.Hash(c.Embed.Endpoint), Instruction: c.Embed.QueryInstruction,
+		Dimensions: c.Embed.Dimensions, M: c.Vector.HNSWM, Construction: c.Vector.HNSWEFConstruction,
+		MaxInputChars: c.Embed.MaxInputChars, InputOverlapChars: c.Embed.InputOverlapChars,
+		Chunk: c.Chunk, Paths: c.Search.PathIndexEnabled, Format: "cast-1.14.3-v1",
+	}
 }
 func (p profile) vectorConfig() vector.Config {
 	return vector.Config{Dimensions: p.Dimensions, M: p.M, Construction: p.Construction}
@@ -79,10 +86,17 @@ func Open(ctx context.Context, c config.Config, db *store.DB, libs *native.Libra
 		return nil, err
 	}
 	m, err := models.New(c, rows, e.Metrics.Token)
+	state := &State{Settings: c}
 	if err != nil {
-		return nil, err
+		// A stale saved credential should never force a manual database edit.
+		// Keep administration available but don't issue any model calls.
+		state.Blocked = fmt.Errorf("%w: %v", ErrCredential, err)
+		m, err = models.New(c, nil, e.Metrics.Token)
+		if err != nil {
+			return nil, err
+		}
 	}
-	state := &State{Settings: c, Models: m}
+	state.Models = m
 	profile := fingerprint(m.Cfg)
 	e.gen, err = db.Active(ctx)
 	create := errors.Is(err, sql.ErrNoRows)
@@ -105,19 +119,28 @@ func Open(ctx context.Context, c config.Config, db *store.DB, libs *native.Libra
 			return nil, err
 		}
 	}
-	state.Blocked = e.compatible(ctx, m.Cfg)
-	if state.Blocked != nil && !errors.Is(state.Blocked, ErrReindex) {
-		return nil, state.Blocked
+	if state.Blocked == nil {
+		state.Blocked = e.compatible(ctx, m.Cfg)
+		if state.Blocked != nil && !errors.Is(state.Blocked, ErrReindex) {
+			return nil, state.Blocked
+		}
 	}
 	if state.Blocked != nil {
 		slog.Warn(state.Blocked.Error())
 	}
 	e.live.Store(state)
-	e.Queue, err = queue.Open(ctx, c.RedisURL, c.QueueName+":"+store.Hash(c.Dir)[:16])
+	var instance string
+	if err = db.Read.QueryRowContext(ctx, "SELECT queue_id FROM instance").Scan(&instance); err != nil {
+		return nil, err
+	}
+	e.Queue, err = queue.Open(ctx, c.RedisURL, c.QueueName+":"+instance)
 	if err != nil {
 		return nil, fmt.Errorf("open queue: %w", err)
 	}
 	if err = e.resumeDeletes(ctx); err != nil {
+		return nil, err
+	}
+	if err = inventory(ctx, db, e.gen.ID, e.Index, profile.Paths, onStartup); err != nil {
 		return nil, err
 	}
 	pending, err := db.Pending(ctx)
@@ -234,21 +257,25 @@ func (e *Engine) Patch(ctx context.Context, patch config.Hot) (*State, error) {
 }
 
 func (e *Engine) Upload(ctx context.Context, items []store.Upload, checkpoint string) ([]string, error) {
+	// Serialize first ingestion against a model change on an empty database.
+	e.configure.RLock()
 	state := e.State()
 	if state.Blocked != nil {
+		e.configure.RUnlock()
 		return nil, state.Blocked
 	}
 	names, ids, err := e.DB.Ingest(ctx, items)
+	e.configure.RUnlock()
 	if err != nil {
 		return nil, err
 	}
 	if state.Settings.Worker.Enabled {
-		if _, err = e.Queue.Add(ctx, ids); err != nil {
+		if _, err := e.Queue.Add(ctx, ids); err != nil {
 			slog.Warn("committed uploads will be rescheduled from SQLite", "err", err)
 		}
 	} else {
 		for _, id := range ids {
-			if err = e.index(ctx, state.Models, id, false); err != nil {
+			if err := e.index(ctx, state.Models, id, false); err != nil && !errors.Is(err, errDisabled) {
 				return nil, err
 			}
 		}

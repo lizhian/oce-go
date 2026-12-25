@@ -62,6 +62,14 @@ func TestCosineScopeAndRestart(t *testing.T) {
 		t.Fatal(err)
 	}
 	defer pair.Close()
+	if err = pair.Chunks.Verify([]string{"same", "opposite"}, map[string]int64{"same": 20001, "opposite": 2}); err != nil {
+		t.Fatal(err)
+	}
+	for _, id := range []string{"missing", "perp"} {
+		if err = pair.Chunks.Verify([]string{id}, map[string]int64{id: 9}); err == nil {
+			t.Fatal("accepted missing or misattributed vector", id)
+		}
+	}
 	scope := make([]int64, 100000)
 	for j := range scope {
 		scope[j] = int64(j + 1)

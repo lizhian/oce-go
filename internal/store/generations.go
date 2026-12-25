@@ -11,6 +11,13 @@ import (
 
 type Generation struct{ ID, Config string }
 
+// InterruptBuilds runs with the exclusive data lock, before a service or
+// offline build starts. An incomplete generation must never become active.
+func (d *DB) InterruptBuilds(ctx context.Context) error {
+	_, err := d.Write.ExecContext(ctx, "UPDATE generations SET state='failed' WHERE active=0 AND state='building'")
+	return err
+}
+
 func (d *DB) Active(ctx context.Context) (Generation, error) {
 	var g Generation
 	err := d.Read.QueryRowContext(ctx, "SELECT id,config FROM generations WHERE active=1").Scan(&g.ID, &g.Config)

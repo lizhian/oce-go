@@ -32,6 +32,7 @@ const usage = `oce-go <command> [options]
   init      initialize a private data directory and .env
   serve     start the OCE HTTP service
   doctor    verify storage and send a fixed probe to the embedding endpoint
+  optimize  compact existing vector indexes offline without model calls
   reindex   rebuild from stored source (requires downtime and model calls)
   version   print build information
 Options: --data-dir PATH, --env-file PATH, --host ADDRESS, --port NUMBER`
@@ -46,7 +47,7 @@ func Run(ctx context.Context, args []string, version, commit string) (err error)
 	case "version", "--version":
 		fmt.Printf("oce-go %s (%s %s/%s)\n", version, commit, runtime.GOOS, runtime.GOARCH)
 		return nil
-	case "serve", "init", "doctor", "reindex":
+	case "serve", "init", "doctor", "optimize", "reindex":
 	default:
 		return fmt.Errorf("unknown command %q\n%s", command, usage)
 	}
@@ -125,7 +126,14 @@ func Run(ctx context.Context, args []string, version, commit string) (err error)
 		return err
 	}
 	defer func() { err = errors.Join(err, db.Close()) }()
+	if command != "doctor" {
+		if err = db.InterruptBuilds(ctx); err != nil {
+			return err
+		}
+	}
 	switch command {
+	case "optimize":
+		return engine.Optimize(ctx, db, root)
 	case "reindex":
 		return engine.Reindex(ctx, cfg, db, lib)
 	case "doctor":

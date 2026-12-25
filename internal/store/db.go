@@ -21,6 +21,24 @@ func init() {
 		_, err := app.DB().NewQuery(schema).Execute()
 		return err
 	}, nil, "1798156800_oce.go")
+	migrations.Register(func(app core.App) error {
+		_, err := app.DB().NewQuery("ALTER TABLE chunks ADD COLUMN kind TEXT NOT NULL DEFAULT 'unknown'").Execute()
+		return err
+	}, nil, "1798156801_chunk_kind.go")
+	migrations.Register(func(app core.App) error {
+		// Early checkouts already created the table without the endpoint flag.
+		var count int
+		if err := app.DB().NewQuery("SELECT count(*) FROM pragma_table_info('symbol_occurrences') WHERE name='endpoint'").Row(&count); err != nil || count != 0 {
+			return err
+		}
+		_, err := app.DB().NewQuery("ALTER TABLE symbol_occurrences ADD COLUMN endpoint INTEGER NOT NULL DEFAULT 0").Execute()
+		return err
+	}, nil, "1798156802_symbol_endpoint.go")
+	migrations.Register(func(app core.App) error {
+		// Container instances often share the same absolute directory name.
+		_, err := app.DB().NewQuery("CREATE TABLE instance AS SELECT lower(hex(randomblob(16))) AS queue_id").Execute()
+		return err
+	}, nil, "1798156803_instance.go")
 }
 
 type DB struct {
@@ -54,11 +72,4 @@ func (d *DB) Tx(ctx context.Context, fn func(*sql.Tx) error) error {
 		return err
 	}
 	return tx.Commit()
-}
-
-func init() {
-	migrations.Register(func(app core.App) error {
-		_, err := app.DB().NewQuery("ALTER TABLE chunks ADD COLUMN kind TEXT NOT NULL DEFAULT 'unknown'").Execute()
-		return err
-	}, nil, "1798156801_chunk_kind.go")
 }

@@ -1,18 +1,19 @@
 """Crash, rebuild, and GC failure tests in disposable directories."""
 
-from concurrent.futures import ThreadPoolExecutor
-from http.server import ThreadingHTTPServer
+import io
 import json
 import os
-from pathlib import Path
 import sqlite3
 import subprocess
 import tempfile
 import threading
 import time
-import httpx
+from concurrent.futures import ThreadPoolExecutor
+from http.server import ThreadingHTTPServer
+from pathlib import Path
 
 import e2e
+import httpx
 
 started = threading.Event()
 release = threading.Event()
@@ -21,7 +22,14 @@ mode = "blocked"
 
 class Controlled(e2e.Embedding):
     def do_POST(self):
-        if mode == "blocked":
+        if mode in ("blocked", "rebuilding", "path_failure"):
+            body = self.rfile.read(int(self.headers["Content-Length"]))
+            self.rfile = io.BytesIO(body)
+            text = json.loads(body)["input"][0]
+            if mode == "path_failure" and not text.startswith("File: "):
+                self.send_error(400)
+                return
+        if mode == "blocked" or (mode == "rebuilding" and text.startswith("File: B/")):
             started.set()
             if not release.wait(timeout=30):
                 raise TimeoutError("probe not released")
@@ -74,6 +82,7 @@ def run(base, model):
     def cli(cmd, options):
         return subprocess.run(
             [e2e.BINARY, cmd, "--data-dir", data],
+            check=False,
             env=options,
             text=True,
             capture_output=True,
@@ -159,7 +168,17 @@ def run(base, model):
             {"model": "other-2", "status": "disabled"},
             201,
         )
-        # Deactivate the test credential after checking the gate.
+        res = httpx.patch(
+            url + "/admin/credentials/" + str(item["id"]),
+            json={"dimensions": 32},
+            headers={"Authorization": "Bearer local-admin"},
+        )
+        res.raise_for_status()
+    with e2e.service(data, env):
+        # A bad persisted credential must not lock the operator out.
+        post("/batch-upload", {"blobs": files}, 503)
+        result = post("/admin/credentials/reload", {})
+        assert not result["reloaded"] and "EMBED_DIMENSIONS" in result["reason"]
         res = httpx.patch(
             url + "/admin/credentials/" + str(item["id"]),
             json={"status": "disabled"},
@@ -167,6 +186,10 @@ def run(base, model):
         )
         res.raise_for_status()
         assert post("/admin/credentials/reload", {})["reloaded"]
+        assert (
+            "A/checkout.py"
+            in post("/agents/codebase-retrieval", query)["formatted_retrieval"]
+        )
     print("Ready-state crash recovery and atomic credential rollback OK")
     with sqlite3.connect(db) as con:
         current = con.execute("select id from generations where active=1").fetchone()
@@ -184,6 +207,28 @@ def run(base, model):
             con.execute("select id from generations where active=1").fetchone()
             == current
         )
+    # Interrupt a new generation after its first file is committed.
+    mode = "rebuilding"
+    started.clear()
+    release.clear()
+    proc = subprocess.Popen(
+        [e2e.BINARY, "reindex", "--data-dir", data],
+        env=dict(env, EMBED_MODEL="replacement"),
+    )
+    try:
+        assert started.wait(15)
+        with sqlite3.connect(db) as con:
+            assert (
+                con.execute(
+                    "select count(*) from blob_chunks where gen!=?", current
+                ).fetchone()[0]
+                == 1
+            )
+    finally:
+        proc.kill()
+        proc.wait(timeout=10)
+        mode = "normal"
+        release.set()
     with e2e.service(data, dict(env, EMBED_MODEL="replacement")):
         post("/agents/codebase-retrieval", query, 503)
         post("/batch-upload", {"blobs": files}, 503)
@@ -194,6 +239,16 @@ def run(base, model):
         )
     print("Failed rebuild, same-dimension mismatch and original checkpoint rollback OK")
     with sqlite3.connect(db) as con:
+        assert (
+            con.execute(
+                "select count(*) from generations where state='failed'"
+            ).fetchone()[0]
+            == 1
+        )
+        assert (
+            con.execute("select count(*) from generations where active=1").fetchone()[0]
+            == 1
+        )
         con.execute("update blobs set last_seen=0 where name=?", [names[1]])
     with e2e.service(data, env):
         assert post("/admin/gc", {})["deletable_blobs"] == 1
@@ -219,6 +274,72 @@ def run(base, model):
             == current
         )
     print("GC reference safety and corrupt-source rebuild refusal OK")
+    data = base / "partial"
+    db = data / "pb_data" / "data.db"
+    with e2e.service(data, dict(env, WORKER_ENABLED="false", EMBED_ENABLED="false")):
+        empty = {"path": "empty.txt", "content": "  \n"}
+        batch = post("/batch-upload", {"blobs": [files[0], empty]})["blob_names"]
+        assert (
+            post("/find-missing", {"mem_object_names": batch})["nonindexed_blob_names"]
+            == batch[:1]
+        )
+    # SQLite commit fails after both native writes. The retry must be
+    # idempotent and must leave exactly one set of vectors.
+    with sqlite3.connect(db) as con:
+        con.execute("""create trigger fail_commit before update of status on blobs
+                       when new.status='ready' begin select raise(abort,'injected fault'); end""")
+    with e2e.service(data, dict(env, WORKER_MAX_RETRIES="1")):
+        for _ in range(150):
+            with sqlite3.connect(db) as con:
+                if con.execute(
+                    "select count(*) from blobs where status='error'"
+                ).fetchone()[0]:
+                    break
+            time.sleep(0.1)
+        else:
+            raise TimeoutError("fault did not fire")
+        blank = post(
+            "/agents/codebase-retrieval", dict(query, blobs={"added_blobs": batch[:1]})
+        )
+        assert (
+            blank["formatted_retrieval"]
+            == "The following code sections were retrieved:"
+        ), blank
+    with sqlite3.connect(db) as con:
+        con.execute("drop trigger fail_commit")
+    with e2e.service(data, env):
+        assert post("/batch-upload", {"blobs": files[:1]})["blob_names"] == batch[:1]
+        wait_ready(batch)
+        mode = "path_failure"
+        name = post("/batch-upload", {"blobs": files[1:]})["blob_names"]
+        wait_ready(name)
+        with sqlite3.connect(db) as con:
+            assert con.execute(
+                "select path_pending from blobs where name=?", name
+            ).fetchone() == (1,)
+        mode = "normal"
+        for _ in range(120):
+            with sqlite3.connect(db) as con:
+                if con.execute("select sum(path_pending) from blobs").fetchone() == (
+                    0,
+                ):
+                    break
+            time.sleep(0.1)
+        else:
+            raise TimeoutError("path repair")
+    check = cli("doctor", env)
+    assert check.returncode == 0 and "(0 uncommitted)" in check.stdout, check
+    # Simulate a crash after a GC tombstone has been committed.
+    with sqlite3.connect(db) as con:
+        con.execute("update blobs set status='deleting' where name=?", name)
+    with e2e.service(data, env):
+        assert (
+            post("/find-missing", {"mem_object_names": name})["unknown_memory_names"]
+            == name
+        )
+        wait_ready(batch)
+    assert cli("doctor", env).returncode == 0
+    print("Disabled embedding, failed SQL commit, path repair and restartable GC OK")
 
 
 if __name__ == "__main__":

@@ -1,17 +1,17 @@
 """Exercise the actual native executable or a Docker image with stdlib only."""
 
-from contextlib import contextmanager
-from http.server import ThreadingHTTPServer
 import json
 import os
-from pathlib import Path
 import subprocess
 import sys
 import tempfile
 import threading
 import time
-from urllib.request import Request, urlopen
 import uuid
+from contextlib import contextmanager
+from http.server import ThreadingHTTPServer
+from pathlib import Path
+from urllib.request import Request, urlopen
 
 from e2e import Embedding, port, service
 
@@ -53,20 +53,20 @@ def container(image, volume, env):
 def check(root, model, image):
     api_port = str(port())
     base = "http://127.0.0.1:" + api_port
-    env = dict(
-        HOST="127.0.0.1",
-        PORT=api_port,
-        OCE_API_URL=base,
-        API_KEY="local-test",
-        ADMIN_API_KEY="admin-test",
-        EMBED_API_KEY="model-test",
-        EMBED_DIMENSIONS="16",
-        EMBED_ENDPOINT=f"http://127.0.0.1:{model.server_port}/v1/embeddings",
-        REDIS_URL="",
-        RERANK_ENABLED="false",
-        LLM_API_KEY="",
-        RETRIEVAL_INTENT_PROVIDER_API_KEY="",
-    )
+    env = {
+        "HOST": "127.0.0.1",
+        "PORT": api_port,
+        "OCE_API_URL": base,
+        "API_KEY": "local-test",
+        "ADMIN_API_KEY": "admin-test",
+        "EMBED_API_KEY": "model-test",
+        "EMBED_DIMENSIONS": "16",
+        "EMBED_ENDPOINT": f"http://127.0.0.1:{model.server_port}/v1/embeddings",
+        "REDIS_URL": "",
+        "RERANK_ENABLED": "false",
+        "LLM_API_KEY": "",
+        "RETRIEVAL_INTENT_PROVIDER_API_KEY": "",
+    }
     volume = "oce-smoke-" + uuid.uuid4().hex
 
     def serve():

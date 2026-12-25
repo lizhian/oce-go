@@ -4,13 +4,9 @@ Requires numpy, tokenizers 0.22.2 and onnxruntime. Run only with the pinned
 public benchmarks. The cache contains hashes and vectors, never source texts.
 """
 
-from collections import Counter
-from contextlib import contextmanager
 import hashlib
-from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 import json
 import os
-from pathlib import Path
 import socket
 import sqlite3
 import subprocess
@@ -18,6 +14,10 @@ import sys
 import threading
 import time
 import urllib.request
+from collections import Counter
+from contextlib import contextmanager
+from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+from pathlib import Path
 
 import numpy as np
 import onnxruntime as ort

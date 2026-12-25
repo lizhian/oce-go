@@ -2,12 +2,13 @@
 
 import json
 import os
-from tree_sitter_language_pack import PackConfig, configure
+
 from oce.application.factories.chunker import build_chunker
-from oce.shared.config.settings import ChunkingSettings
-from oce.infrastructure.astchunk.cast_chunker import CastChunker
 from oce.domain.chunk.lang import _EXT_TO_LANG
 from oce.domain.services.path_document_builder import build_path_document
+from oce.infrastructure.astchunk.cast_chunker import CastChunker
+from oce.shared.config.settings import ChunkingSettings
+from tree_sitter_language_pack import PackConfig, configure
 
 if os.getenv("GRAMMARS"):
     configure(PackConfig(cache_dir=os.environ["GRAMMARS"]))
@@ -27,21 +28,20 @@ cases += [
         "x.go",
         "package demo\n\n"
         + "".join(
-            'func F%d() {\n    println("%s")\n}\n\n' % (i, "abc" * 180)
-            for i in range(8)
+            f'func F{i}() {{\n    println("{"abc" * 180}")\n}}\n\n' for i in range(8)
         ),
     ),
     (
         "src/functions.py",
         "".join(
-            "def hello_%d():\n    # %s\n    return %d\n\n" % (i, "文" * 120, i)
+            f"def hello_{i}():\n    # {'文' * 120}\n    return {i}\n\n"
             for i in range(16)
         ),
     ),
     (
         "app.tsx",
         "".join(
-            "export function Card%d(){ return <p>%s</p> }\n" % (i, "words " * 75)
+            f"export function Card{i}(){{ return <p>{'words ' * 75}</p> }}\n"
             for i in range(4)
         ),
     ),
@@ -86,15 +86,15 @@ cases += [
 print(
     json.dumps(
         [
-            dict(
-                path=path,
-                content=src,
-                document=build_path_document(path),
-                expected=[
+            {
+                "path": path,
+                "content": src,
+                "document": build_path_document(path),
+                "expected": [
                     [c.start_line, c.end_line, c.content_hash]
                     for c in chunker.chunk(src, path)
                 ],
-            )
+            }
             for path, src in cases
         ],
         ensure_ascii=False,
