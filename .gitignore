@@ -18,7 +18,3 @@
 __pycache__/
 .venv/
 .codegraph/
-
-# Private, optional oce-admin source and production bundle
-/oce-admin/
-/internal/api/official/

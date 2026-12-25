@@ -117,7 +117,7 @@ OCE_TEST_REDIS_URL=redis://127.0.0.1:6379/1 python tests/recovery.py
 python tests/redis_failure.py
 ```
 
-设置 `OCE_BIN` 可指定下载的可执行文件。上游侧设置 `OCE_REFERENCE_BIN` 指向独立环境的 `oce`，运行 `python tests/contracts.py --reference --normalized /tmp/oce-contract.json`。当前 CI 通过 `node tests/admin.mjs` 检查自带面板。手动触发时还会独立检出原版面板，构建后将其 dist 目录传给该脚本验证外部覆盖及跨域访问。私有内嵌原版可用 `OCE_OFFICIAL_ADMIN=1 node tests/admin.mjs` 检查。具体命令见[工作流](https://github.com/lizhian/oce-go/blob/main/.github/workflows/ci.yml)。工作流只将独立维护的面板打包进发布程序。
+设置 `OCE_BIN` 可指定下载的可执行文件。上游侧设置 `OCE_REFERENCE_BIN` 指向独立环境的 `oce`，运行 `python tests/contracts.py --reference --normalized /tmp/oce-contract.json`。当前 CI 通过 `node tests/admin.mjs` 检查内嵌管理面板。具体命令见[工作流](https://github.com/lizhian/oce-go/blob/main/.github/workflows/ci.yml)。
 
 ### 真实模型与公开仓库
 

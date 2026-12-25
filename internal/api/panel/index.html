@@ -13,46 +13,136 @@
     <script type="module" src="panel.js"></script>
   </head>
   <body>
-    <header>
-      <div><strong>oce-go</strong> <span>管理面板</span></div>
-      <button hidden id="logout">退出</button>
+    <header class="p-topbar">
+      <div class="p-topbar-inner">
+        <div class="p-brand">
+          <svg
+            class="p-brand-mark"
+            viewBox="0 0 20 20"
+            aria-hidden="true"
+            focusable="false"
+          >
+            <rect x="2" y="2" width="16" height="16" rx="4" />
+            <path d="M6.5 10.5 9 13l4.5-6" />
+          </svg>
+          <strong>oce-go</strong>
+          <span class="p-brand-tag">管理面板</span>
+        </div>
+        <nav class="p-nav" id="nav" aria-label="管理页面" hidden></nav>
+        <div class="p-topbar-end">
+          <div hidden id="console" class="p-topbar-tools">
+            <div class="p-select-wrap">
+              <select id="window" class="p-select" aria-label="统计周期">
+                <option value="24">近 24 小时</option>
+                <option value="168">近 7 天</option>
+                <option value="720">近 30 天</option>
+              </select>
+              <svg
+                class="p-select-caret"
+                viewBox="0 0 16 16"
+                aria-hidden="true"
+                focusable="false"
+              >
+                <path d="M4.2 6.2 8 10l3.8-3.8" />
+              </svg>
+            </div>
+            <button type="button" id="refresh" class="p-btn">
+              <svg
+                class="p-icon"
+                viewBox="0 0 16 16"
+                aria-hidden="true"
+                focusable="false"
+              >
+                <path d="M13 8a5 5 0 1 1-1.46-3.54L13 6" />
+                <path d="M13 3v3h-3" />
+              </svg>
+              刷新
+            </button>
+          </div>
+          <span class="p-origin-chip" id="header-origin" hidden></span>
+          <button type="button" class="p-btn p-btn-ghost" hidden id="logout">
+            退出
+          </button>
+        </div>
+      </div>
     </header>
-    <main>
-      <form id="login">
-        <small>OCE-GO / ADMIN</small>
+
+    <main class="p-main">
+      <form id="login" class="p-login">
+        <div class="p-login-head">
+          <svg
+            class="p-icon p-icon-accent"
+            viewBox="0 0 16 16"
+            aria-hidden="true"
+            focusable="false"
+          >
+            <rect x="3" y="7" width="10" height="7" rx="1.5" />
+            <path d="M5.5 7V5a2.5 2.5 0 0 1 5 0v2" />
+          </svg>
+          <span class="p-eyebrow">OCE-GO / ADMIN</span>
+        </div>
         <h1>连接本机服务</h1>
-        <p id="address"></p>
-        <label
-          >管理密钥<input
+        <div class="p-origin-bar">
+          <span class="p-origin-dot" aria-hidden="true"></span>
+          <code id="address"></code>
+        </div>
+        <label class="p-field" for="key">
+          <span>管理密钥</span>
+          <input
             type="password"
             id="key"
+            class="p-input"
             autocomplete="current-password"
-            required /></label
-        ><button class="primary">连接</button>
+            placeholder="输入 ADMIN_API_KEY"
+            required
+            autofocus
+          />
+        </label>
+        <label class="p-check" for="remember">
+          <input type="checkbox" id="remember" checked />
+          <span>记住密钥（30 天）</span>
+        </label>
+        <button type="submit" class="p-btn p-btn-primary p-btn-block">
+          连接
+        </button>
+        <p class="p-login-note">勾选后密钥将保存在当前浏览器本地，30 天后自动过期，点击退出时立即清除。</p>
       </form>
-      <section hidden id="console">
-        <nav aria-label="管理页面"></nav>
-        <div class="row">
-          <h1 id="title"></h1>
-          <select id="window" aria-label="统计周期">
-            <option value="24">近 24 小时</option>
-            <option value="168">近 7 天</option>
-            <option value="720">近 30 天</option></select
-          ><button id="refresh">刷新</button>
-        </div>
-      </section>
-      <p role="status" id="status"></p>
-      <div id="content"></div>
+
+      <h1 id="title" class="p-sr-only"></h1>
+      <p role="status" id="status" class="p-status"></p>
+      <div id="content" class="p-content"></div>
     </main>
-    <dialog>
-      <form id="editor">
-        <h2></h2>
-        <div id="fields"></div>
-        <div class="row">
-          <button type="button" id="cancel">取消</button
-          ><button class="primary">保存</button>
+
+    <dialog class="p-dialog" closedby="any" aria-labelledby="editor-title">
+      <form id="editor" class="p-dialog-form">
+        <div class="p-dialog-head">
+          <h2 id="editor-title"></h2>
+          <button
+            type="button"
+            class="p-icon-btn"
+            id="dialog-close"
+            aria-label="关闭"
+          >
+            <svg
+              class="p-icon"
+              viewBox="0 0 16 16"
+              aria-hidden="true"
+              focusable="false"
+            >
+              <path d="M4 4l8 8M12 4l-8 8" />
+            </svg>
+          </button>
         </div>
-        <p role="alert"></p>
+        <div class="p-dialog-body">
+          <div id="fields" class="p-dialog-fields"></div>
+        </div>
+        <div class="p-dialog-foot">
+          <p role="alert" class="p-dialog-error"></p>
+          <div class="p-dialog-actions">
+            <button type="button" id="cancel" class="p-btn">取消</button>
+            <button type="submit" class="p-btn p-btn-primary">保存</button>
+          </div>
+        </div>
       </form>
     </dialog>
   </body>

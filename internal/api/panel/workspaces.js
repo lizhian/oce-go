@@ -1,4 +1,4 @@
-// Shared by the standalone panel and the local Vue build. The host supplies
+// Built-in workspace index view. The host supplies
 // its authenticated request function. All dynamic values are rendered via textContent.
 const states = {
   ready: '已就绪',
@@ -29,7 +29,14 @@ const ICON_PATHS = {
     'M2.5 5.2 8 2.5l5.5 2.7v5.6L8 13.5l-5.5-2.7V5.2Z',
     'M2.5 5.2 8 7.9l5.5-2.7M8 7.9v5.6',
   ],
+  info: [
+    'M8 1.8a6.2 6.2 0 1 0 0 12.4 6.2 6.2 0 0 0 0-12.4Z',
+    'M8 7.2v3.6M8 4.9h.01',
+  ],
 }
+
+const WORKSPACE_INFO_TEXT =
+  '每条记录对应一条 checkpoint 链，展示最后一次同步后的成员。旧客户端不发送 Git 信息，可手动关联。切换分支并复用同一链时，不保留旧分支快照。'
 
 let instanceSeq = 0
 
@@ -482,6 +489,128 @@ function createSelect({ id, name, labelId, ariaLabel, onChange }) {
   }
 }
 
+function createInfoTooltip(tipId, text) {
+  const usePopover = hasAnchoredPopover()
+  const wrap = node('span', undefined, 'ws-info-wrap')
+
+  const trigger = node('button', undefined, 'ws-info-btn')
+  trigger.type = 'button'
+  trigger.setAttribute('aria-label', '工作区索引说明')
+  trigger.setAttribute('aria-expanded', 'false')
+  trigger.append(icon('info', 'ws-icon ws-icon-xs'))
+
+  const tip = node('div', text, 'ws-info-tip')
+  tip.id = tipId
+  tip.setAttribute('role', 'tooltip')
+
+  wrap.append(trigger, tip)
+
+  let closeTimer = 0
+  let supportsHint = false
+  let fallbackOutside = null
+
+  function clearTimer() {
+    if (closeTimer) {
+      clearTimeout(closeTimer)
+      closeTimer = 0
+    }
+  }
+
+  function showTip() {
+    clearTimer()
+    if (usePopover) {
+      try {
+        tip.showPopover({ source: trigger })
+      } catch {
+        try {
+          tip.showPopover()
+        } catch {}
+      }
+      return
+    }
+    wrap.classList.add('is-open')
+    trigger.setAttribute('aria-expanded', 'true')
+  }
+
+  function hideTip() {
+    clearTimer()
+    if (usePopover) {
+      try {
+        tip.hidePopover()
+      } catch {}
+      return
+    }
+    wrap.classList.remove('is-open')
+    trigger.setAttribute('aria-expanded', 'false')
+  }
+
+  function scheduleHide() {
+    clearTimer()
+    closeTimer = setTimeout(hideTip, 120)
+  }
+
+  if (usePopover) {
+    const probe = document.createElement('div')
+    probe.popover = 'hint'
+    supportsHint = probe.popover === 'hint'
+    tip.setAttribute('popover', 'hint')
+    if (!supportsHint) {
+      tip.addEventListener('beforetoggle', (event) => {
+        if (event.newState === 'open') {
+          tip.setAttribute('popover', 'auto')
+        }
+      })
+    }
+    trigger.setAttribute('interestfor', tipId)
+    trigger.setAttribute('popovertarget', tipId)
+    trigger.setAttribute('popovertargetaction', 'show')
+    tip.addEventListener('toggle', (event) => {
+      trigger.setAttribute('aria-expanded', String(event.newState === 'open'))
+    })
+    if (!('interestForElement' in HTMLButtonElement.prototype)) {
+      trigger.addEventListener('pointerenter', showTip)
+      trigger.addEventListener('pointerleave', scheduleHide)
+      trigger.addEventListener('focus', showTip)
+      trigger.addEventListener('blur', scheduleHide)
+      tip.addEventListener('pointerenter', clearTimer)
+      tip.addEventListener('pointerleave', scheduleHide)
+    }
+  } else {
+    trigger.onclick = () => {
+      if (wrap.classList.contains('is-open')) hideTip()
+      else showTip()
+    }
+    wrap.addEventListener('keydown', (event) => {
+      if (event.key === 'Escape' && wrap.classList.contains('is-open')) {
+        event.preventDefault()
+        event.stopPropagation()
+        hideTip()
+        trigger.focus()
+      }
+    })
+    fallbackOutside = (event) => {
+      if (!wrap.isConnected || !wrap.classList.contains('is-open')) return
+      if (event.target && wrap.contains(event.target)) return
+      hideTip()
+    }
+    document.addEventListener('pointerdown', fallbackOutside, true)
+  }
+
+  return {
+    el: wrap,
+    destroy() {
+      clearTimer()
+      if (usePopover) {
+        try {
+          tip.hidePopover()
+        } catch {}
+      } else if (fallbackOutside) {
+        document.removeEventListener('pointerdown', fallbackOutside, true)
+      }
+    },
+  }
+}
+
 function buildListSkeleton() {
   const frag = document.createDocumentFragment()
   for (let i = 0; i < 3; i++) {
@@ -534,8 +663,17 @@ export function workspaceIndex(host, request) {
   const root = node('div', undefined, 'ws-index')
   host.replaceChildren(root)
 
-  // Top telemetry bar
-  const topbar = node('div', undefined, 'ws-topbar')
+  const errorBanner = node('div', undefined, 'ws-error-banner')
+  errorBanner.setAttribute('role', 'alert')
+  errorBanner.hidden = true
+
+  // Workbench: left summary+filter+list pane and right detail+files pane
+  const workbench = node('div', undefined, 'ws-workbench')
+  const listPane = node('aside', undefined, 'ws-pane-list')
+  listPane.setAttribute('aria-label', '工作区筛选与列表')
+
+  const paneHead = node('div', undefined, 'ws-pane-head')
+  const paneHeadRow = node('div', undefined, 'ws-pane-head-row')
   const summaryLead = node('div', undefined, 'ws-summary-lead')
   const note = node('div', '正在读取工作区索引…', 'ws-note')
   note.setAttribute('role', 'status')
@@ -543,16 +681,10 @@ export function workspaceIndex(host, request) {
   refreshingTag.hidden = true
   summaryLead.append(note, refreshingTag)
   const overview = node('div', undefined, 'ws-overview')
-  topbar.append(summaryLead, overview)
-
-  const errorBanner = node('div', undefined, 'ws-error-banner')
-  errorBanner.setAttribute('role', 'alert')
-  errorBanner.hidden = true
-
-  // Workbench: left filter+list pane and right detail+files pane
-  const workbench = node('div', undefined, 'ws-workbench')
-  const listPane = node('aside', undefined, 'ws-pane-list')
-  listPane.setAttribute('aria-label', '工作区筛选与列表')
+  paneHeadRow.append(summaryLead, overview)
+  const paneKpis = node('div', undefined, 'ws-pane-kpis')
+  paneKpis.hidden = true
+  paneHead.append(paneHeadRow, paneKpis)
 
   const filters = node('div', undefined, 'ws-filters')
 
@@ -602,18 +734,13 @@ export function workspaceIndex(host, request) {
 
   const listWrap = node('div', undefined, 'ws-list')
   listWrap.setAttribute('role', 'list')
-  listPane.append(filters, listWrap)
+  listPane.append(paneHead, filters, listWrap)
 
   const detailPane = node('div', undefined, 'ws-pane-detail')
 
   workbench.append(listPane, detailPane)
 
-  const foot = node(
-    'p',
-    '每条记录对应一条 checkpoint 链，展示最后一次同步后的成员。旧客户端不发送 Git 信息，可手动关联。切换分支并复用同一链时，不保留旧分支快照。',
-    'ws-foot',
-  )
-  root.append(topbar, errorBanner, workbench, foot)
+  root.append(errorBanner, workbench)
 
   let rows = []
   let selected = ''
@@ -694,6 +821,8 @@ export function workspaceIndex(host, request) {
 
   function renderSummary(baseMatches, matches) {
     overview.replaceChildren()
+    paneKpis.replaceChildren()
+    paneKpis.hidden = true
     refreshingTag.hidden = !(loading && loadedOnce)
     renderErrorBanner()
 
@@ -742,65 +871,27 @@ export function workspaceIndex(host, request) {
       let sumReady = 0
       let sumChunks = 0
       let sumPending = 0
-      let sumHard = 0
-      let sumWarn = 0
       for (const w of matches) {
         const h = workspaceHealth(w)
         sumTotal += h.total
         sumReady += h.ready
         sumChunks += h.chunks
         sumPending += h.pending
-        sumHard += h.hardErrors
-        sumWarn += h.pathPending + (h.stale ? 1 : 0)
       }
-      const overallTone =
-        sumHard > 0
-          ? 'danger'
-          : sumWarn > 0
-            ? 'warn'
-            : sumPending > 0
-              ? 'pending'
-              : sumTotal > 0
-                ? 'healthy'
-                : 'empty'
-
-      const readyWrap = node('div', undefined, 'ws-kpi')
-      readyWrap.append(
-        node('span', '整体就绪', 'ws-kpi-label'),
-        node('strong', formatPercent(sumReady, sumTotal), 'ws-kpi-value'),
+      paneKpis.append(
+        node('span', `整体就绪 ${formatPercent(sumReady, sumTotal)}`, 'ws-kpi-inline'),
+        node('span', '·', 'ws-sep'),
+        node('span', `${fmt(sumReady)}/${fmt(sumTotal)} 文件`, 'ws-kpi-inline'),
+        node('span', '·', 'ws-sep'),
+        node('span', `${fmt(sumChunks)} 代码块`, 'ws-kpi-inline'),
       )
-      const prog = node(
-        'progress',
-        undefined,
-        'ws-progress ws-progress-sm is-' + overallTone,
-      )
-      prog.value = sumTotal ? sumReady : 0
-      prog.max = sumTotal || 1
-      prog.setAttribute(
-        'aria-label',
-        '整体就绪进度 ' + formatPercent(sumReady, sumTotal),
-      )
-      readyWrap.append(
-        prog,
-        node('span', `${fmt(sumReady)}/${fmt(sumTotal)} 文件`, 'ws-kpi-sub'),
-      )
-      overview.append(readyWrap)
-
-      const chunkWrap = node('div', undefined, 'ws-kpi')
-      chunkWrap.append(
-        node('span', '代码块', 'ws-kpi-label'),
-        node('strong', fmt(sumChunks), 'ws-kpi-value'),
-      )
-      overview.append(chunkWrap)
-
       if (sumPending > 0) {
-        const pendingWrap = node('div', undefined, 'ws-kpi')
-        pendingWrap.append(
-          node('span', '待索引', 'ws-kpi-label'),
-          node('strong', fmt(sumPending), 'ws-kpi-value is-pending'),
+        paneKpis.append(
+          node('span', '·', 'ws-sep'),
+          node('span', `待索引 ${fmt(sumPending)}`, 'ws-kpi-inline is-pending'),
         )
-        overview.append(pendingWrap)
       }
+      paneKpis.hidden = false
     }
 
     const baseAnomalies = baseMatches.filter(
@@ -924,9 +1015,10 @@ export function workspaceIndex(host, request) {
       `ws-detail is-${h.tone}`,
     )
 
-    // Detail Header
+    // Detail Header: compact 2-row identity + telemetry
     const head = node('div', undefined, 'ws-detail-head')
-    const identity = node('div', undefined, 'ws-identity')
+    const topLine = node('div', undefined, 'ws-detail-top')
+    const headMain = node('div', undefined, 'ws-head-main')
     const titleRow = node('div', undefined, 'ws-title-row')
     const heading = node('h2', undefined, 'ws-detail-title')
     heading.append(
@@ -962,25 +1054,32 @@ export function workspaceIndex(host, request) {
       undefined,
       w.worktree ? 'ws-path' : 'ws-path is-unset',
     )
-    if (w.worktree) renderPathText(pathEl, w.worktree)
-    else pathEl.textContent = '未标注 worktree 路径'
+    if (w.worktree) {
+      pathEl.title = w.worktree
+      renderPathText(pathEl, w.worktree)
+    } else {
+      pathEl.textContent = '未标注 worktree 路径'
+    }
     pathRow.append(pathEl)
-
-    identity.append(titleRow, pathRow)
+    headMain.append(titleRow, pathRow)
 
     const actions = node('div', undefined, 'ws-actions')
+    const chainText = `${w.chain}:${w.version}`
+    const chainCode = node('code', chainText, 'ws-chain')
+    chainCode.title = chainText
     const editBtn = button(
       '编辑标识',
       () => {
         editing = !editing
         syncEditSlot(editing)
       },
-      editing ? 'ws-btn is-pressed' : 'ws-btn',
+      editing ? 'ws-btn ws-btn-sm is-pressed' : 'ws-btn ws-btn-sm',
     )
     editBtn.dataset.action = 'edit'
     editBtn.setAttribute('aria-expanded', String(editing))
-    actions.append(editBtn)
-    head.append(identity, actions)
+    actions.append(chainCode, editBtn)
+    topLine.append(headMain, actions)
+    head.append(topLine)
     detail.append(head)
 
     if (h.stale) {
@@ -995,29 +1094,25 @@ export function workspaceIndex(host, request) {
       detail.append(staleNotice)
     }
 
-    // Telemetry strip: readiness progress + clickable status pills
+    // Row 2: readiness progress + status pills + last sync time
     const telemetry = node('div', undefined, 'ws-telemetry')
-    const readiness = node('div', undefined, 'ws-readiness')
+    const telemetryMain = node('div', undefined, 'ws-telemetry-main')
     const pctText = formatPercent(h.ready, h.total)
-    const readinessHead = node('div', undefined, 'ws-readiness-head')
     const pctGroup = node('div', undefined, 'ws-pct-group')
     pctGroup.append(
       node('span', pctText, 'ws-pct is-' + h.tone),
       node('span', '已就绪', 'ws-pct-label'),
     )
+    const prog = node('progress', undefined, 'ws-progress ws-progress-inline is-' + h.tone)
+    prog.value = h.total ? h.ready : 0
+    prog.max = h.total || 1
+    prog.setAttribute('aria-label', `就绪进度 ${pctText}`)
     const ratioGroup = node('div', undefined, 'ws-ratio-group')
     ratioGroup.append(
       node('span', `${fmt(h.ready)} / ${fmt(h.total)} 文件`, 'ws-ratio'),
       node('span', '·', 'ws-sep'),
       node('span', `${fmt(h.chunks)} 代码块`, 'ws-chunks'),
     )
-    readinessHead.append(pctGroup, ratioGroup)
-
-    const prog = node('progress', undefined, 'ws-progress is-' + h.tone)
-    prog.value = h.total ? h.ready : 0
-    prog.max = h.total || 1
-    prog.setAttribute('aria-label', `就绪进度 ${pctText}`)
-    readiness.append(readinessHead, prog)
 
     const signals = node('div', undefined, 'ws-signals')
     const signalItems = [
@@ -1057,18 +1152,15 @@ export function workspaceIndex(host, request) {
       signals.append(node('span', '暂无文件', 'ws-pill-static is-neutral'))
     }
 
-    telemetry.append(readiness, signals)
-    detail.append(telemetry)
+    telemetryMain.append(pctGroup, prog, ratioGroup, signals)
 
-    // Metadata strip
-    const meta = node('div', undefined, 'ws-meta')
     const time = formatTime(w.updated)
     const syncInfo = node('span', undefined, 'ws-sync')
     syncInfo.append(node('span', '最后同步 ' + time.full))
     if (time.rel) syncInfo.append(node('span', time.rel, 'ws-rel'))
-    const chainCode = node('code', `${w.chain}:${w.version}`, 'ws-chain')
-    meta.append(syncInfo, chainCode)
-    detail.append(meta)
+
+    telemetry.append(telemetryMain, syncInfo)
+    detail.append(telemetry)
 
     // Inline edit slot
     const editSlot = node('div', undefined, 'ws-edit-slot')
@@ -1434,13 +1526,47 @@ function mountFiles(
   submit.type = 'submit'
   form.append(searchWrap, statusSelect.el, submit)
 
+  const toolbar = node('div', undefined, 'ws-files-bar')
+  toolbar.append(sectionHead, form)
+
   const area = node('div', undefined, 'ws-files-body')
   const pages = node('div', undefined, 'ws-pages')
+  const pageInfo = node('span', '第 1 / 1 页', 'ws-page-info')
+  const pageControls = node('div', undefined, 'ws-page-btns')
+  const infoTip = createInfoTooltip(`${uid}-ws-tip`, WORKSPACE_INFO_TEXT)
+  let currentPage = 1
+  let totalPages = 1
+  const prevBtn = button(
+    '上一页',
+    () => {
+      if (currentPage > 1) load(currentPage - 1)
+    },
+    'ws-btn ws-btn-sm',
+  )
+  const nextBtn = button(
+    '下一页',
+    () => {
+      if (currentPage < totalPages) load(currentPage + 1)
+    },
+    'ws-btn ws-btn-sm',
+  )
+  prevBtn.disabled = true
+  nextBtn.disabled = true
+  pageControls.append(infoTip.el, prevBtn, nextBtn)
+  pages.append(pageInfo, pageControls)
 
-  box.append(sectionHead, form, area, pages)
+  box.append(toolbar, area, pages)
   container.append(box)
 
   let query = ''
+
+  function updatePager(page, last) {
+    currentPage = page
+    totalPages = last
+    pageInfo.textContent = `第 ${fmt(page)} / ${fmt(last)} 页`
+    prevBtn.disabled = page <= 1
+    nextBtn.disabled = page >= last
+  }
 
   function renderLoading() {
     const wrap = node('div', undefined, 'ws-files-skeleton')
@@ -1461,8 +1587,9 @@ function mountFiles(
     const id = nextEpoch()
     note.textContent = '正在读取文件…'
     rangeInfo.textContent = ''
+    prevBtn.disabled = true
+    nextBtn.disabled = true
     renderLoading()
-    pages.replaceChildren()
     try {
       const params = new URLSearchParams({
         status: statusSelect.value,
@@ -1477,6 +1604,7 @@ function mountFiles(
 
       note.textContent = `共 ${fmt(data.total)} 个文件`
       area.replaceChildren()
+      updatePager(page, last)
 
       if (!data.total) {
         const empty = node('div', undefined, 'ws-files-empty')
@@ -1578,20 +1706,10 @@ function mountFiles(
 
       tableWrap.append(table)
       area.append(tableWrap)
-
-      if (last > 1) {
-        const info = node('span', `第 ${fmt(page)} / ${fmt(last)} 页`, 'ws-page-info')
-        const controls = node('div', undefined, 'ws-page-btns')
-        const prev = button('上一页', () => load(page - 1), 'ws-btn ws-btn-sm')
-        const next = button('下一页', () => load(page + 1), 'ws-btn ws-btn-sm')
-        prev.disabled = page === 1
-        next.disabled = page === last
-        controls.append(prev, next)
-        pages.append(info, controls)
-      }
     } catch (e) {
       if (id !== currentEpoch() || !box.isConnected) return
       note.textContent = '文件读取失败'
+      updatePager(1, 1)
       const err = node('div', undefined, 'ws-inline-error')
       err.setAttribute('role', 'alert')
       err.append(
@@ -1624,6 +1742,7 @@ function mountFiles(
     },
     destroy() {
       statusSelect.destroy()
+      infoTip.destroy()
     },
   }
 }

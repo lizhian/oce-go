@@ -8,10 +8,9 @@ COPY internal/native/assets/README.md ./internal/native/assets/
 RUN go run ./tools/prepare
 COPY cmd/ ./cmd/
 COPY internal/ ./internal/
-ARG ADMIN=builtin
 ARG VERSION=dev
 ARG COMMIT=unknown
-RUN if [ "$ADMIN" = official ]; then export GOFLAGS=-tags=purego,oce_admin; fi; go build -trimpath -ldflags="-s -w -X main.version=$VERSION -X main.commit=$COMMIT" -o /oce-go ./cmd/oce-go
+RUN go build -trimpath -ldflags="-s -w -X main.version=$VERSION -X main.commit=$COMMIT" -o /oce-go ./cmd/oce-go
 
 FROM debian:trixie-slim
 LABEL org.opencontainers.image.source="https://github.com/lizhian/oce-go" \

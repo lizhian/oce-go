@@ -9,7 +9,7 @@
 ```mermaid
 flowchart LR
     client["oce-client CLI / MCP"] -->|Bearer| http["PocketBase Router"]
-    admin["内嵌管理面板 / oce-admin"] -->|Admin Bearer| http
+    admin["内嵌管理面板"] -->|Admin Bearer| http
     http --> sync["上传与 checkpoint"]
     http --> search["检索、融合与选择"]
     http --> ops["凭据、清理与报表"]
@@ -27,7 +27,7 @@ flowchart LR
     ops --> vec
 ```
 
-PocketBase 管理启动、迁移、连接池和 HTTP 路由。Go 使用 embed 嵌入独立维护的面板，构建标签 `oce_admin` 可切换到本机准备的原版资源。运行时若有自定义 `ui/index.html` 则优先使用它。业务表只通过显式注册的 OCE 接口访问。SQLite 负责可恢复的文件状态、原文和工作区关系。Zvec 保存两个可以从原文重建的派生索引。程序通过 CGO 使用 Tree-sitter，Zvec Go SDK 通过 `purego` 延迟加载固定版本的动态库。首次启动从可执行文件中提取校验过的依赖到 `runtime/`，依赖不需要在运行时联网下载。
+PocketBase 管理启动、迁移、连接池和 HTTP 路由。Go 使用 embed 嵌入内嵌管理面板，运行时若有自定义 `ui/index.html` 则优先使用它。业务表只通过显式注册的 OCE 接口访问。SQLite 负责可恢复的文件状态、原文和工作区关系。Zvec 保存两个可以从原文重建的派生索引。程序通过 CGO 使用 Tree-sitter，Zvec Go SDK 通过 `purego` 延迟加载固定版本的动态库。首次启动从可执行文件中提取校验过的依赖到 `runtime/`，依赖不需要在运行时联网下载。
 
 ## 同步、去重和切块
 

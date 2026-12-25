@@ -1,5 +1,3 @@
-//go:build !oce_admin
-
 package api
 
 import "embed"
