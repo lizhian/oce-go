@@ -3,13 +3,18 @@ package vector
 import (
 	"context"
 	"github.com/lizhian/oce-go/internal/native"
+	"github.com/lizhian/oce-go/internal/testutil"
 	"math"
 	"path/filepath"
 	"testing"
 )
 
 func TestCosineScopeAndRestart(t *testing.T) {
-	dir := t.TempDir()
+	tempDir := testutil.NativeDir(t)
+	if tempDir == "" {
+		return
+	}
+	dir := tempDir
 	libs, err := native.Load(filepath.Join(dir, "runtime"))
 	if err != nil {
 		t.Fatal(err)
