@@ -1,0 +1,286 @@
+// Package engine coordinates a single logical workspace service. The live
+// configuration and model transports change together, never field by field.
+package engine
+
+import (
+	"context"
+	"database/sql"
+	"encoding/json"
+	"errors"
+	"fmt"
+	"log/slog"
+	"path/filepath"
+	"sync"
+	"sync/atomic"
+	"time"
+
+	"github.com/lizhian/oce-go/internal/chunking"
+	"github.com/lizhian/oce-go/internal/config"
+	"github.com/lizhian/oce-go/internal/models"
+	"github.com/lizhian/oce-go/internal/monitoring"
+	"github.com/lizhian/oce-go/internal/native"
+	"github.com/lizhian/oce-go/internal/queue"
+	"github.com/lizhian/oce-go/internal/retrieval"
+	"github.com/lizhian/oce-go/internal/store"
+	"github.com/lizhian/oce-go/internal/vector"
+)
+
+var ErrReindex = errors.New("embedding space or chunk settings changed; stop the service and run oce-go reindex")
+
+type State struct {
+	Settings   config.Config
+	Models     *models.Client
+	Generation int
+	Blocked    error
+}
+type Engine struct {
+	DB          *store.DB
+	Queue       queue.Queue
+	Metrics     *monitoring.Recorder
+	Index       *vector.Pair
+	gen         store.Generation
+	chunker     chunking.Chunker
+	live        atomic.Pointer[State]
+	configure   sync.Mutex
+	maintenance sync.Mutex
+	worker      sync.WaitGroup
+	cancel      context.CancelFunc
+	pathsBuilt  bool
+}
+
+type profile struct {
+	Model, EndpointHash, Instruction string
+	Dimensions, M, Construction      int
+	Chunk                            config.Chunking
+	Paths                            bool
+	Format                           string
+}
+
+func fingerprint(c config.Config) profile {
+	return profile{c.Embed.Model, store.Hash(c.Embed.Endpoint), c.Embed.QueryInstruction, c.Embed.Dimensions, c.Vector.HNSWM, c.Vector.HNSWEFConstruction, c.Chunk, c.Search.PathIndexEnabled, "cast-1.14.3-v1"}
+}
+func (p profile) vectorConfig() vector.Config {
+	return vector.Config{Dimensions: p.Dimensions, M: p.M, Construction: p.Construction}
+}
+
+// Open expects the caller to hold an exclusive data directory lock and
+// initialize the verified Zvec library before accessing any collection.
+func Open(ctx context.Context, c config.Config, db *store.DB, libs *native.Libraries) (*Engine, error) {
+	e := &Engine{DB: db, chunker: chunking.Chunker{Settings: c.Chunk, Languages: libs.Languages}, pathsBuilt: c.Search.PathIndexEnabled}
+	e.Metrics = monitoring.Start(db, c)
+	ok := false
+	defer func() {
+		if !ok {
+			e.Close()
+		}
+	}()
+	rows, err := db.Credentials(ctx)
+	if err != nil {
+		return nil, err
+	}
+	m, err := models.New(c, rows, e.Metrics.Token)
+	if err != nil {
+		return nil, err
+	}
+	state := &State{Settings: c, Models: m}
+	profile := fingerprint(m.Cfg)
+	e.gen, err = db.Active(ctx)
+	create := errors.Is(err, sql.ErrNoRows)
+	if create {
+		e.gen, err = db.BeginGeneration(ctx, store.Manifest(profile))
+	} else if err == nil {
+		if err = json.Unmarshal([]byte(e.gen.Config), &profile); err != nil {
+			return nil, err
+		}
+	}
+	if err != nil {
+		return nil, err
+	}
+	e.Index, err = vector.Open(filepath.Join(c.Dir, "vectors"), e.gen.ID, profile.vectorConfig(), create)
+	if err != nil {
+		return nil, fmt.Errorf("open vector index (use reindex to rebuild): %w", err)
+	}
+	if create {
+		if err = db.Activate(ctx, e.gen, false); err != nil {
+			return nil, err
+		}
+	}
+	state.Blocked = e.compatible(ctx, m.Cfg)
+	if state.Blocked != nil && !errors.Is(state.Blocked, ErrReindex) {
+		return nil, state.Blocked
+	}
+	if state.Blocked != nil {
+		slog.Warn(state.Blocked.Error())
+	}
+	e.live.Store(state)
+	e.Queue, err = queue.Open(ctx, c.RedisURL, c.QueueName+":"+store.Hash(c.Dir)[:16])
+	if err != nil {
+		return nil, fmt.Errorf("open queue: %w", err)
+	}
+	if err = e.resumeDeletes(ctx); err != nil {
+		return nil, err
+	}
+	pending, err := db.Pending(ctx)
+	if err != nil {
+		return nil, err
+	}
+	if _, _, err = e.Queue.Reset(ctx, pending, false, c.Worker.Enabled); err != nil && !errors.Is(err, queue.ErrFull) {
+		return nil, err
+	}
+	workers, cancel := context.WithCancel(context.Background())
+	e.cancel = cancel
+	if c.Worker.Enabled {
+		for range min(c.Worker.Concurrency, c.Embed.MaxConcurrency) {
+			e.worker.Go(func() { e.work(workers) })
+		}
+		e.worker.Go(func() { e.recover(workers) })
+	}
+	ok = true
+	return e, nil
+}
+
+func (e *Engine) Close() error {
+	if e.cancel != nil {
+		e.cancel()
+		e.worker.Wait()
+	}
+	var err error
+	if e.Queue != nil {
+		err = e.Queue.Close()
+	}
+	if e.Index != nil {
+		err = errors.Join(err, e.Index.Close())
+	}
+	if e.Metrics != nil {
+		e.Metrics.Close()
+	}
+	return err
+}
+func (e *Engine) State() *State    { return e.live.Load() }
+func (e *Engine) ActiveID() string { return e.gen.ID }
+func (e *Engine) compatible(ctx context.Context, c config.Config) error {
+	fp := fingerprint(c)
+	if store.Manifest(fp) == e.gen.Config {
+		return nil
+	}
+	// A new service can be configured from the admin panel before its first
+	// upload. No embeddings exist to invalidate, but dimensions must still match.
+	var prev profile
+	if err := json.Unmarshal([]byte(e.gen.Config), &prev); err != nil {
+		return err
+	}
+	if prev.Dimensions == fp.Dimensions && prev.M == fp.M && prev.Construction == fp.Construction {
+		res, err := e.DB.Write.ExecContext(ctx, `UPDATE generations SET config=? WHERE id=? AND NOT EXISTS (SELECT 1 FROM blobs WHERE kind='text')`, store.Manifest(fp), e.gen.ID)
+		if err != nil {
+			return err
+		}
+		if n, _ := res.RowsAffected(); n == 1 {
+			e.gen.Config = store.Manifest(fp)
+			return nil
+		}
+	}
+	return ErrReindex
+}
+func (e *Engine) Reload(ctx context.Context) error {
+	e.configure.Lock()
+	defer e.configure.Unlock()
+	next := *e.State()
+	rows, err := e.DB.Credentials(ctx)
+	if err != nil {
+		return err
+	}
+	next.Models, err = models.New(next.Settings, rows, e.Metrics.Token)
+	if err != nil {
+		return err
+	}
+	if err = next.Models.Ready(); err != nil {
+		return err
+	}
+	cfg := next.Models.Cfg
+	cfg.Search.PathIndexEnabled = e.pathsBuilt
+	if err = e.compatible(ctx, cfg); err != nil {
+		return err
+	}
+	next.Blocked = nil
+	e.live.Store(&next)
+	return nil
+}
+func (e *Engine) Patch(ctx context.Context, patch config.Hot) (*State, error) {
+	e.configure.Lock()
+	defer e.configure.Unlock()
+	next := *e.State()
+	c, err := next.Settings.Patched(patch, e.pathsBuilt)
+	if err != nil {
+		return nil, err
+	}
+	rows, err := e.DB.Credentials(ctx)
+	if err != nil {
+		return nil, err
+	}
+	m, err := models.New(c, rows, e.Metrics.Token)
+	if err != nil {
+		return nil, err
+	}
+	check := m.Cfg
+	check.Search.PathIndexEnabled = e.pathsBuilt
+	if err = e.compatible(ctx, check); err != nil {
+		return nil, err
+	}
+	next.Models = m
+	next.Generation++
+	next.Settings = c
+	e.live.Store(&next)
+	return &next, nil
+}
+
+func (e *Engine) Upload(ctx context.Context, items []store.Upload, checkpoint string) ([]string, error) {
+	state := e.State()
+	if state.Blocked != nil {
+		return nil, state.Blocked
+	}
+	names, ids, err := e.DB.Ingest(ctx, items)
+	if err != nil {
+		return nil, err
+	}
+	if state.Settings.Worker.Enabled {
+		if _, err = e.Queue.Add(ctx, ids); err != nil {
+			slog.Warn("committed uploads will be rescheduled from SQLite", "err", err)
+		}
+	} else {
+		for _, id := range ids {
+			if err = e.index(ctx, state.Models, id, false); err != nil {
+				return nil, err
+			}
+		}
+	}
+	if checkpoint != "" {
+		_, err = e.DB.Checkpoint(ctx, store.Scope{Checkpoint: checkpoint, Added: names})
+	}
+	return names, err
+}
+
+type Result struct {
+	Text   string `json:"formatted_retrieval"`
+	Millis int64  `json:"codebase_retrieval_elapsed_ms"`
+	Tokens int64  `json:"codebase_retrieval_total_tokens"`
+}
+
+func (e *Engine) Retrieve(ctx context.Context, query string, scope store.Scope) (Result, error) {
+	start := time.Now()
+	ctx, counter := models.Meter(ctx)
+	files, err := e.DB.Resolve(ctx, scope)
+	if err != nil {
+		return Result{}, err
+	}
+	state := e.State()
+	if state.Blocked != nil {
+		return Result{}, state.Blocked
+	}
+	s := retrieval.Searcher{DB: e.DB, Index: e.Index, Gen: e.gen.ID, Models: state.Models}
+	hits, a, err := s.Search(ctx, query, files)
+	if err != nil {
+		return Result{}, err
+	}
+	e.Metrics.Search(a)
+	return Result{retrieval.Format(hits), time.Since(start).Milliseconds(), counter.Load()}, nil
+}
