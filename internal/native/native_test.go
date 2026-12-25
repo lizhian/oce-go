@@ -19,7 +19,7 @@ func TestOfflineLoad(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if len(lib.Languages) != 31 {
+	if len(lib.Languages) != 32 {
 		t.Fatalf("grammars: %d", len(lib.Languages))
 	}
 	for name, lang := range lib.Languages {

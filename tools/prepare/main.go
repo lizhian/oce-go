@@ -20,7 +20,7 @@ import (
 	"github.com/klauspost/compress/zstd"
 )
 
-const grammars = "bash c c_sharp clojure cmake cpp dart dockerfile elixir erlang go haskell java javascript julia kotlin lua make nim ocaml perl php python r ruby rust scala sql swift tsx zig"
+const grammars = "bash c c_sharp clojure cmake cpp dart dockerfile elixir erlang go haskell html java javascript julia kotlin lua make nim ocaml perl php python r ruby rust scala sql swift tsx zig"
 
 type release struct{ zvec, zhash, parsers, phash string }
 
