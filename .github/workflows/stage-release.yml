@@ -1,0 +1,77 @@
+name: Attach tested archives to a draft
+on:
+  workflow_dispatch:
+    inputs:
+      run:
+        description: Successful manual CI run ID
+        type: string
+        required: true
+      draft:
+        description: Numeric ID of the matching draft release
+        type: string
+        required: true
+permissions:
+  actions: read
+  contents: write
+concurrency:
+  group: stage-release-${{ inputs.draft }}
+jobs:
+  stage:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    env:
+      RUN_ID: ${{ inputs.run }}
+      DRAFT_ID: ${{ inputs.draft }}
+      GH_REPO: ${{ github.repository }}
+    steps:
+      - name: Require a successful main-branch CI run and an unpublished draft at that exact SHA
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          [[ "$RUN_ID" =~ ^[0-9]+$ && "$DRAFT_ID" =~ ^[0-9]+$ ]]
+          ci=$(gh api "repos/$GH_REPO/actions/runs/$RUN_ID")
+          jq -e '.conclusion=="success" and .head_branch=="main" and .event=="workflow_dispatch" and .path==".github/workflows/ci.yml"' <<< "$ci"
+          sha=$(jq -r .head_sha <<< "$ci")
+          draft=$(gh api "repos/$GH_REPO/releases/$DRAFT_ID")
+          jq -e --arg sha "$sha" '.draft and .target_commitish==$sha' <<< "$draft"
+          version=$(jq -r .tag_name <<< "$draft")
+          [[ "$version" =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]]
+          echo "VERSION=$version" >> "$GITHUB_ENV"
+          echo "SOURCE_SHA=$sha" >> "$GITHUB_ENV"
+      - uses: actions/download-artifact@v8
+        with:
+          run-id: ${{ inputs.run }}
+          github-token: ${{ github.token }}
+          merge-multiple: true
+          path: archives
+      - name: Attach archives without rebuilding or replacing valid assets
+        working-directory: archives
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          prefix="oce-go-$VERSION"
+          files=("$prefix"-{darwin-arm64,linux-amd64,linux-arm64,docker-linux-amd64,docker-linux-arm64}.tar.gz "$prefix-windows-amd64.zip")
+          for file in "${files[@]}"; do test -s "$file"; done
+          gh api "repos/$GH_REPO/contents/compose.yaml?ref=$SOURCE_SHA" --jq .content | base64 -d > compose.yaml
+          files+=(compose.yaml)
+          for file in "${files[@]}"; do
+            draft=$(gh api "repos/$GH_REPO/releases/$DRAFT_ID")
+            jq -e --arg sha "$SOURCE_SHA" --arg version "$VERSION" '.draft and .target_commitish==$sha and .tag_name==$version' <<< "$draft"
+            digest="sha256:$(sha256sum "$file" | cut -d' ' -f1)"
+            existing=$(gh api "repos/$GH_REPO/releases/$DRAFT_ID/assets" | jq -c --arg file "$file" '.[] | select(.name==$file)')
+            if [[ -n "$existing" ]]; then
+              if jq -e --arg hash "$digest" '.state=="uploaded" and .digest==$hash' <<< "$existing"; then
+                echo "Already verified $file"
+                continue
+              fi
+              # GitHub can leave an empty placeholder after an interrupted transfer.
+              jq -e '.state=="starter" and .digest==null' <<< "$existing"
+              gh api -X DELETE "repos/$GH_REPO/releases/assets/$(jq -r .id <<< "$existing")"
+            fi
+            gh release upload "$VERSION" "$file"
+            gh api "repos/$GH_REPO/releases/$DRAFT_ID/assets" |
+              jq -e --arg file "$file" --arg hash "$digest" 'any(.[]; .name==$file and .state=="uploaded" and .digest==$hash)'
+            echo "Verified $file $digest"
+          done
+          sha256sum "${files[@]}" >> "$GITHUB_STEP_SUMMARY"
