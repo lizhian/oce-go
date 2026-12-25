@@ -1,0 +1,4357 @@
+{
+    "openapi": "3.1.0",
+    "info": {
+        "title": "OpenContextEngine",
+        "description": "Self-hosted codebase context engine with ACE-compatible APIs.",
+        "version": "0.3.1"
+    },
+    "paths": {
+        "/find-missing": {
+            "post": {
+                "tags": [
+                    "Retrieval"
+                ],
+                "summary": "Find Missing",
+                "operationId": "find_missing_find_missing_post",
+                "parameters": [
+                    {
+                        "name": "authorization",
+                        "in": "header",
+                        "required": false,
+                        "schema": {
+                            "anyOf": [
+                                {
+                                    "type": "string"
+                                },
+                                {
+                                    "type": "null"
+                                }
+                            ],
+                            "title": "Authorization"
+                        }
+                    }
+                ],
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "$ref": "#/components/schemas/FindMissingRequest"
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "200": {
+                        "description": "Successful Response",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/FindMissingResponse"
+                                }
+                            }
+                        }
+                    },
+                    "422": {
+                        "description": "Validation Error",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/HTTPValidationError"
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        },
+        "/batch-upload": {
+            "post": {
+                "tags": [
+                    "Retrieval"
+                ],
+                "summary": "Batch Upload",
+                "operationId": "batch_upload_batch_upload_post",
+                "parameters": [
+                    {
+                        "name": "authorization",
+                        "in": "header",
+                        "required": false,
+                        "schema": {
+                            "anyOf": [
+                                {
+                                    "type": "string"
+                                },
+                                {
+                                    "type": "null"
+                                }
+                            ],
+                            "title": "Authorization"
+                        }
+                    }
+                ],
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "$ref": "#/components/schemas/BatchUploadRequest"
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "200": {
+                        "description": "Successful Response",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/BatchUploadResponse"
+                                }
+                            }
+                        }
+                    },
+                    "422": {
+                        "description": "Validation Error",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/HTTPValidationError"
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        },
+        "/agents/codebase-retrieval": {
+            "post": {
+                "tags": [
+                    "Retrieval"
+                ],
+                "summary": "Codebase Retrieval",
+                "operationId": "codebase_retrieval_agents_codebase_retrieval_post",
+                "parameters": [
+                    {
+                        "name": "authorization",
+                        "in": "header",
+                        "required": false,
+                        "schema": {
+                            "anyOf": [
+                                {
+                                    "type": "string"
+                                },
+                                {
+                                    "type": "null"
+                                }
+                            ],
+                            "title": "Authorization"
+                        }
+                    }
+                ],
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "$ref": "#/components/schemas/CodebaseRetrievalRequest"
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "200": {
+                        "description": "Successful Response",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/CodebaseRetrievalResponse"
+                                }
+                            }
+                        }
+                    },
+                    "422": {
+                        "description": "Validation Error",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/HTTPValidationError"
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        },
+        "/checkpoint-blobs": {
+            "post": {
+                "tags": [
+                    "Retrieval"
+                ],
+                "summary": "Checkpoint Blobs",
+                "operationId": "checkpoint_blobs_checkpoint_blobs_post",
+                "parameters": [
+                    {
+                        "name": "authorization",
+                        "in": "header",
+                        "required": false,
+                        "schema": {
+                            "anyOf": [
+                                {
+                                    "type": "string"
+                                },
+                                {
+                                    "type": "null"
+                                }
+                            ],
+                            "title": "Authorization"
+                        }
+                    }
+                ],
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "$ref": "#/components/schemas/CheckpointBlobsRequest"
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "200": {
+                        "description": "Successful Response",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/CheckpointBlobsResponse"
+                                }
+                            }
+                        }
+                    },
+                    "422": {
+                        "description": "Validation Error",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/HTTPValidationError"
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        },
+        "/agents/blob-status": {
+            "post": {
+                "tags": [
+                    "Retrieval"
+                ],
+                "summary": "Blob Status",
+                "operationId": "blob_status_agents_blob_status_post",
+                "parameters": [
+                    {
+                        "name": "authorization",
+                        "in": "header",
+                        "required": false,
+                        "schema": {
+                            "anyOf": [
+                                {
+                                    "type": "string"
+                                },
+                                {
+                                    "type": "null"
+                                }
+                            ],
+                            "title": "Authorization"
+                        }
+                    }
+                ],
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "$ref": "#/components/schemas/BlobStatusRequest"
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "200": {
+                        "description": "Successful Response",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/BlobStatusResponse"
+                                }
+                            }
+                        }
+                    },
+                    "422": {
+                        "description": "Validation Error",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/HTTPValidationError"
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        },
+        "/admin/credentials": {
+            "get": {
+                "tags": [
+                    "Admin"
+                ],
+                "summary": "List Credentials",
+                "operationId": "list_credentials_admin_credentials_get",
+                "parameters": [
+                    {
+                        "name": "authorization",
+                        "in": "header",
+                        "required": false,
+                        "schema": {
+                            "anyOf": [
+                                {
+                                    "type": "string"
+                                },
+                                {
+                                    "type": "null"
+                                }
+                            ],
+                            "title": "Authorization"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Successful Response",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/CredentialListResponse"
+                                }
+                            }
+                        }
+                    },
+                    "422": {
+                        "description": "Validation Error",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/HTTPValidationError"
+                                }
+                            }
+                        }
+                    }
+                }
+            },
+            "post": {
+                "tags": [
+                    "Admin"
+                ],
+                "summary": "Create Credential",
+                "operationId": "create_credential_admin_credentials_post",
+                "parameters": [
+                    {
+                        "name": "authorization",
+                        "in": "header",
+                        "required": false,
+                        "schema": {
+                            "anyOf": [
+                                {
+                                    "type": "string"
+                                },
+                                {
+                                    "type": "null"
+                                }
+                            ],
+                            "title": "Authorization"
+                        }
+                    }
+                ],
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "$ref": "#/components/schemas/CredentialCreateRequest"
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "201": {
+                        "description": "Successful Response",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/CredentialResponse"
+                                }
+                            }
+                        }
+                    },
+                    "422": {
+                        "description": "Validation Error",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/HTTPValidationError"
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        },
+        "/admin/credentials/{credential_id}": {
+            "patch": {
+                "tags": [
+                    "Admin"
+                ],
+                "summary": "Update Credential",
+                "operationId": "update_credential_admin_credentials__credential_id__patch",
+                "parameters": [
+                    {
+                        "name": "credential_id",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "integer",
+                            "title": "Credential Id"
+                        }
+                    },
+                    {
+                        "name": "authorization",
+                        "in": "header",
+                        "required": false,
+                        "schema": {
+                            "anyOf": [
+                                {
+                                    "type": "string"
+                                },
+                                {
+                                    "type": "null"
+                                }
+                            ],
+                            "title": "Authorization"
+                        }
+                    }
+                ],
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "$ref": "#/components/schemas/CredentialUpdateRequest"
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "200": {
+                        "description": "Successful Response",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/CredentialResponse"
+                                }
+                            }
+                        }
+                    },
+                    "422": {
+                        "description": "Validation Error",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/HTTPValidationError"
+                                }
+                            }
+                        }
+                    }
+                }
+            },
+            "delete": {
+                "tags": [
+                    "Admin"
+                ],
+                "summary": "Delete Credential",
+                "operationId": "delete_credential_admin_credentials__credential_id__delete",
+                "parameters": [
+                    {
+                        "name": "credential_id",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "integer",
+                            "title": "Credential Id"
+                        }
+                    },
+                    {
+                        "name": "authorization",
+                        "in": "header",
+                        "required": false,
+                        "schema": {
+                            "anyOf": [
+                                {
+                                    "type": "string"
+                                },
+                                {
+                                    "type": "null"
+                                }
+                            ],
+                            "title": "Authorization"
+                        }
+                    }
+                ],
+                "responses": {
+                    "204": {
+                        "description": "Successful Response"
+                    },
+                    "422": {
+                        "description": "Validation Error",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/HTTPValidationError"
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        },
+        "/admin/credentials/{credential_id}/duplicate": {
+            "post": {
+                "tags": [
+                    "Admin"
+                ],
+                "summary": "Duplicate Credential",
+                "operationId": "duplicate_credential_admin_credentials__credential_id__duplicate_post",
+                "parameters": [
+                    {
+                        "name": "credential_id",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "integer",
+                            "title": "Credential Id"
+                        }
+                    },
+                    {
+                        "name": "authorization",
+                        "in": "header",
+                        "required": false,
+                        "schema": {
+                            "anyOf": [
+                                {
+                                    "type": "string"
+                                },
+                                {
+                                    "type": "null"
+                                }
+                            ],
+                            "title": "Authorization"
+                        }
+                    }
+                ],
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "$ref": "#/components/schemas/CredentialDuplicateRequest"
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "201": {
+                        "description": "Successful Response",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/CredentialResponse"
+                                }
+                            }
+                        }
+                    },
+                    "422": {
+                        "description": "Validation Error",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/HTTPValidationError"
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        },
+        "/admin/credentials/reload": {
+            "post": {
+                "tags": [
+                    "Admin"
+                ],
+                "summary": "Reload Credentials",
+                "operationId": "reload_credentials_admin_credentials_reload_post",
+                "parameters": [
+                    {
+                        "name": "authorization",
+                        "in": "header",
+                        "required": false,
+                        "schema": {
+                            "anyOf": [
+                                {
+                                    "type": "string"
+                                },
+                                {
+                                    "type": "null"
+                                }
+                            ],
+                            "title": "Authorization"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Successful Response",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ReloadCredentialsResponse"
+                                }
+                            }
+                        }
+                    },
+                    "422": {
+                        "description": "Validation Error",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/HTTPValidationError"
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        },
+        "/admin/bench/retrieval-config": {
+            "get": {
+                "tags": [
+                    "Admin"
+                ],
+                "summary": "Get Retrieval Config",
+                "description": "\u8bfb\u53d6\u5f53\u524d\u751f\u6548\u7684\u68c0\u7d22\u914d\u7f6e + generation\uff08read-after-write \u6821\u9a8c\uff09\u3002\n\n\u8bfb\u53d6\u662f\u53ea\u8bfb\u7684\uff0c\u4f46\u4ecd\u53d7\u540c\u4e00\u9053\u95f8\uff1a\u672a\u5f00\u70ed\u6539\u7684\u90e8\u7f72\u4e0d\u5e94\u66b4\u9732\u8fd9\u5957\u8bc4\u6d4b\u8bed\u4e49\u3002",
+                "operationId": "get_retrieval_config_admin_bench_retrieval_config_get",
+                "parameters": [
+                    {
+                        "name": "authorization",
+                        "in": "header",
+                        "required": false,
+                        "schema": {
+                            "anyOf": [
+                                {
+                                    "type": "string"
+                                },
+                                {
+                                    "type": "null"
+                                }
+                            ],
+                            "title": "Authorization"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Successful Response",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/RetrievalConfigResponse"
+                                }
+                            }
+                        }
+                    },
+                    "422": {
+                        "description": "Validation Error",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/HTTPValidationError"
+                                }
+                            }
+                        }
+                    }
+                }
+            },
+            "post": {
+                "tags": [
+                    "Admin"
+                ],
+                "summary": "Post Retrieval Config",
+                "description": "\u70ed\u6539\u4e00\u7ec4 L0 \u68c0\u7d22\u53c2\u6570\uff1a\u91cd\u5efa pipeline \u5e76\u539f\u5b50\u91cd\u6ce8\u518c\uff0c\u4e0d\u91cd\u542f\u4e0d\u91cd\u5efa\u7d22\u5f15\u3002\n\n\u672a\u77e5 key / \u8d8a\u754c\u503c \u2192 422\uff08HotConfigError \u5e26 code + details\uff0c\u4fbf\u4e8e harness \u7cbe\u786e\u5b9a\u4f4d\uff09\u3002",
+                "operationId": "post_retrieval_config_admin_bench_retrieval_config_post",
+                "parameters": [
+                    {
+                        "name": "authorization",
+                        "in": "header",
+                        "required": false,
+                        "schema": {
+                            "anyOf": [
+                                {
+                                    "type": "string"
+                                },
+                                {
+                                    "type": "null"
+                                }
+                            ],
+                            "title": "Authorization"
+                        }
+                    }
+                ],
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "$ref": "#/components/schemas/RetrievalConfigPatchRequest"
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "200": {
+                        "description": "Successful Response",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/RetrievalConfigResponse"
+                                }
+                            }
+                        }
+                    },
+                    "422": {
+                        "description": "Validation Error",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/HTTPValidationError"
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        },
+        "/admin/queue": {
+            "get": {
+                "tags": [
+                    "Admin"
+                ],
+                "summary": "Queue Status",
+                "operationId": "queue_status_admin_queue_get",
+                "parameters": [
+                    {
+                        "name": "authorization",
+                        "in": "header",
+                        "required": false,
+                        "schema": {
+                            "anyOf": [
+                                {
+                                    "type": "string"
+                                },
+                                {
+                                    "type": "null"
+                                }
+                            ],
+                            "title": "Authorization"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Successful Response",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/QueueStatusResponse"
+                                }
+                            }
+                        }
+                    },
+                    "422": {
+                        "description": "Validation Error",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/HTTPValidationError"
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        },
+        "/admin/queue/reset": {
+            "post": {
+                "tags": [
+                    "Admin"
+                ],
+                "summary": "Reset Queue",
+                "operationId": "reset_queue_admin_queue_reset_post",
+                "parameters": [
+                    {
+                        "name": "authorization",
+                        "in": "header",
+                        "required": false,
+                        "schema": {
+                            "anyOf": [
+                                {
+                                    "type": "string"
+                                },
+                                {
+                                    "type": "null"
+                                }
+                            ],
+                            "title": "Authorization"
+                        }
+                    }
+                ],
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "$ref": "#/components/schemas/QueueResetRequest"
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "200": {
+                        "description": "Successful Response",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/QueueResetResponse"
+                                }
+                            }
+                        }
+                    },
+                    "422": {
+                        "description": "Validation Error",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/HTTPValidationError"
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        },
+        "/admin/queue/requeue-stale": {
+            "post": {
+                "tags": [
+                    "Admin"
+                ],
+                "summary": "Requeue Stale",
+                "operationId": "requeue_stale_admin_queue_requeue_stale_post",
+                "parameters": [
+                    {
+                        "name": "authorization",
+                        "in": "header",
+                        "required": false,
+                        "schema": {
+                            "anyOf": [
+                                {
+                                    "type": "string"
+                                },
+                                {
+                                    "type": "null"
+                                }
+                            ],
+                            "title": "Authorization"
+                        }
+                    }
+                ],
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "$ref": "#/components/schemas/RequeueStaleRequest"
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "200": {
+                        "description": "Successful Response",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/RequeueStaleResponse"
+                                }
+                            }
+                        }
+                    },
+                    "422": {
+                        "description": "Validation Error",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/HTTPValidationError"
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        },
+        "/admin/gc": {
+            "post": {
+                "tags": [
+                    "Admin"
+                ],
+                "summary": "Run Gc",
+                "operationId": "run_gc_admin_gc_post",
+                "parameters": [
+                    {
+                        "name": "authorization",
+                        "in": "header",
+                        "required": false,
+                        "schema": {
+                            "anyOf": [
+                                {
+                                    "type": "string"
+                                },
+                                {
+                                    "type": "null"
+                                }
+                            ],
+                            "title": "Authorization"
+                        }
+                    }
+                ],
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "$ref": "#/components/schemas/GcRequest"
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "200": {
+                        "description": "Successful Response",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/GcResponse"
+                                }
+                            }
+                        }
+                    },
+                    "422": {
+                        "description": "Validation Error",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/HTTPValidationError"
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        },
+        "/admin/stats": {
+            "get": {
+                "tags": [
+                    "Admin"
+                ],
+                "summary": "Admin Stats",
+                "operationId": "admin_stats_admin_stats_get",
+                "parameters": [
+                    {
+                        "name": "window_hours",
+                        "in": "query",
+                        "required": false,
+                        "schema": {
+                            "type": "integer",
+                            "default": 24,
+                            "title": "Window Hours"
+                        }
+                    },
+                    {
+                        "name": "authorization",
+                        "in": "header",
+                        "required": false,
+                        "schema": {
+                            "anyOf": [
+                                {
+                                    "type": "string"
+                                },
+                                {
+                                    "type": "null"
+                                }
+                            ],
+                            "title": "Authorization"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Successful Response",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/MonitoringStatsResponse"
+                                }
+                            }
+                        }
+                    },
+                    "422": {
+                        "description": "Validation Error",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/HTTPValidationError"
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        },
+        "/admin/reports/api-calls": {
+            "get": {
+                "tags": [
+                    "Admin"
+                ],
+                "summary": "Report Api Calls",
+                "operationId": "report_api_calls_admin_reports_api_calls_get",
+                "parameters": [
+                    {
+                        "name": "window_hours",
+                        "in": "query",
+                        "required": false,
+                        "schema": {
+                            "type": "integer",
+                            "default": 24,
+                            "title": "Window Hours"
+                        }
+                    },
+                    {
+                        "name": "bucket",
+                        "in": "query",
+                        "required": false,
+                        "schema": {
+                            "type": "string",
+                            "default": "hour",
+                            "title": "Bucket"
+                        }
+                    },
+                    {
+                        "name": "authorization",
+                        "in": "header",
+                        "required": false,
+                        "schema": {
+                            "anyOf": [
+                                {
+                                    "type": "string"
+                                },
+                                {
+                                    "type": "null"
+                                }
+                            ],
+                            "title": "Authorization"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Successful Response",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ApiCallsReportResponse"
+                                }
+                            }
+                        }
+                    },
+                    "422": {
+                        "description": "Validation Error",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/HTTPValidationError"
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        },
+        "/admin/reports/retrieval": {
+            "get": {
+                "tags": [
+                    "Admin"
+                ],
+                "summary": "Report Retrieval",
+                "operationId": "report_retrieval_admin_reports_retrieval_get",
+                "parameters": [
+                    {
+                        "name": "window_hours",
+                        "in": "query",
+                        "required": false,
+                        "schema": {
+                            "type": "integer",
+                            "default": 24,
+                            "title": "Window Hours"
+                        }
+                    },
+                    {
+                        "name": "bucket",
+                        "in": "query",
+                        "required": false,
+                        "schema": {
+                            "type": "string",
+                            "default": "hour",
+                            "title": "Bucket"
+                        }
+                    },
+                    {
+                        "name": "authorization",
+                        "in": "header",
+                        "required": false,
+                        "schema": {
+                            "anyOf": [
+                                {
+                                    "type": "string"
+                                },
+                                {
+                                    "type": "null"
+                                }
+                            ],
+                            "title": "Authorization"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Successful Response",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/RetrievalReportResponse"
+                                }
+                            }
+                        }
+                    },
+                    "422": {
+                        "description": "Validation Error",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/HTTPValidationError"
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        },
+        "/admin/reports/retrieval/slow-queries": {
+            "get": {
+                "tags": [
+                    "Admin"
+                ],
+                "summary": "Report Slow Queries",
+                "operationId": "report_slow_queries_admin_reports_retrieval_slow_queries_get",
+                "parameters": [
+                    {
+                        "name": "window_hours",
+                        "in": "query",
+                        "required": false,
+                        "schema": {
+                            "type": "integer",
+                            "default": 24,
+                            "title": "Window Hours"
+                        }
+                    },
+                    {
+                        "name": "limit",
+                        "in": "query",
+                        "required": false,
+                        "schema": {
+                            "type": "integer",
+                            "default": 50,
+                            "title": "Limit"
+                        }
+                    },
+                    {
+                        "name": "authorization",
+                        "in": "header",
+                        "required": false,
+                        "schema": {
+                            "anyOf": [
+                                {
+                                    "type": "string"
+                                },
+                                {
+                                    "type": "null"
+                                }
+                            ],
+                            "title": "Authorization"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Successful Response",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/RetrievalQueryListResponse"
+                                }
+                            }
+                        }
+                    },
+                    "422": {
+                        "description": "Validation Error",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/HTTPValidationError"
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        },
+        "/admin/reports/retrieval/empty-queries": {
+            "get": {
+                "tags": [
+                    "Admin"
+                ],
+                "summary": "Report Empty Queries",
+                "operationId": "report_empty_queries_admin_reports_retrieval_empty_queries_get",
+                "parameters": [
+                    {
+                        "name": "window_hours",
+                        "in": "query",
+                        "required": false,
+                        "schema": {
+                            "type": "integer",
+                            "default": 24,
+                            "title": "Window Hours"
+                        }
+                    },
+                    {
+                        "name": "limit",
+                        "in": "query",
+                        "required": false,
+                        "schema": {
+                            "type": "integer",
+                            "default": 50,
+                            "title": "Limit"
+                        }
+                    },
+                    {
+                        "name": "authorization",
+                        "in": "header",
+                        "required": false,
+                        "schema": {
+                            "anyOf": [
+                                {
+                                    "type": "string"
+                                },
+                                {
+                                    "type": "null"
+                                }
+                            ],
+                            "title": "Authorization"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Successful Response",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/RetrievalQueryListResponse"
+                                }
+                            }
+                        }
+                    },
+                    "422": {
+                        "description": "Validation Error",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/HTTPValidationError"
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        },
+        "/admin/reports/tokens": {
+            "get": {
+                "tags": [
+                    "Admin"
+                ],
+                "summary": "Report Tokens",
+                "operationId": "report_tokens_admin_reports_tokens_get",
+                "parameters": [
+                    {
+                        "name": "window_hours",
+                        "in": "query",
+                        "required": false,
+                        "schema": {
+                            "type": "integer",
+                            "default": 24,
+                            "title": "Window Hours"
+                        }
+                    },
+                    {
+                        "name": "bucket",
+                        "in": "query",
+                        "required": false,
+                        "schema": {
+                            "type": "string",
+                            "default": "hour",
+                            "title": "Bucket"
+                        }
+                    },
+                    {
+                        "name": "authorization",
+                        "in": "header",
+                        "required": false,
+                        "schema": {
+                            "anyOf": [
+                                {
+                                    "type": "string"
+                                },
+                                {
+                                    "type": "null"
+                                }
+                            ],
+                            "title": "Authorization"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Successful Response",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/TokensReportResponse"
+                                }
+                            }
+                        }
+                    },
+                    "422": {
+                        "description": "Validation Error",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/HTTPValidationError"
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        },
+        "/admin/reports/index-inventory": {
+            "get": {
+                "tags": [
+                    "Admin"
+                ],
+                "summary": "Report Index Inventory",
+                "operationId": "report_index_inventory_admin_reports_index_inventory_get",
+                "parameters": [
+                    {
+                        "name": "authorization",
+                        "in": "header",
+                        "required": false,
+                        "schema": {
+                            "anyOf": [
+                                {
+                                    "type": "string"
+                                },
+                                {
+                                    "type": "null"
+                                }
+                            ],
+                            "title": "Authorization"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Successful Response",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/IndexInventoryReportResponse"
+                                }
+                            }
+                        }
+                    },
+                    "422": {
+                        "description": "Validation Error",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/HTTPValidationError"
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        },
+        "/admin/reports/resources": {
+            "get": {
+                "tags": [
+                    "Admin"
+                ],
+                "summary": "Report Resources",
+                "operationId": "report_resources_admin_reports_resources_get",
+                "parameters": [
+                    {
+                        "name": "window_hours",
+                        "in": "query",
+                        "required": false,
+                        "schema": {
+                            "type": "integer",
+                            "default": 24,
+                            "title": "Window Hours"
+                        }
+                    },
+                    {
+                        "name": "bucket",
+                        "in": "query",
+                        "required": false,
+                        "schema": {
+                            "type": "string",
+                            "default": "hour",
+                            "title": "Bucket"
+                        }
+                    },
+                    {
+                        "name": "authorization",
+                        "in": "header",
+                        "required": false,
+                        "schema": {
+                            "anyOf": [
+                                {
+                                    "type": "string"
+                                },
+                                {
+                                    "type": "null"
+                                }
+                            ],
+                            "title": "Authorization"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Successful Response",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ResourcesReportResponse"
+                                }
+                            }
+                        }
+                    },
+                    "422": {
+                        "description": "Validation Error",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/HTTPValidationError"
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        },
+        "/admin/reports/storage": {
+            "get": {
+                "tags": [
+                    "Admin"
+                ],
+                "summary": "Report Storage",
+                "operationId": "report_storage_admin_reports_storage_get",
+                "parameters": [
+                    {
+                        "name": "authorization",
+                        "in": "header",
+                        "required": false,
+                        "schema": {
+                            "anyOf": [
+                                {
+                                    "type": "string"
+                                },
+                                {
+                                    "type": "null"
+                                }
+                            ],
+                            "title": "Authorization"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Successful Response",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/StorageReportResponse"
+                                }
+                            }
+                        }
+                    },
+                    "422": {
+                        "description": "Validation Error",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/HTTPValidationError"
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        },
+        "/health": {
+            "get": {
+                "tags": [
+                    "Meta"
+                ],
+                "summary": "Health",
+                "operationId": "health_health_get",
+                "responses": {
+                    "200": {
+                        "description": "Successful Response",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "additionalProperties": {
+                                        "type": "string"
+                                    },
+                                    "type": "object",
+                                    "title": "Response Health Health Get"
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        },
+        "/version": {
+            "get": {
+                "tags": [
+                    "Meta"
+                ],
+                "summary": "Version",
+                "description": "\u670d\u52a1\u7aef\u7248\u672c\u53f7\uff0c\u516c\u5f00\u65e0\u9700\u9274\u6743\uff0c\u4f9b\u5ba2\u6237\u7aef\u505a\u517c\u5bb9\u6027\u68c0\u67e5\u4e0e\u5347\u7ea7\u63d0\u9192\u3002",
+                "operationId": "version_version_get",
+                "responses": {
+                    "200": {
+                        "description": "Successful Response",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "additionalProperties": {
+                                        "type": "string"
+                                    },
+                                    "type": "object",
+                                    "title": "Response Version Version Get"
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    },
+    "components": {
+        "schemas": {
+            "ApiCallBucketResponse": {
+                "properties": {
+                    "ts": {
+                        "type": "string",
+                        "format": "date-time",
+                        "title": "Ts"
+                    },
+                    "count": {
+                        "type": "integer",
+                        "title": "Count",
+                        "default": 0
+                    },
+                    "error_count": {
+                        "type": "integer",
+                        "title": "Error Count",
+                        "default": 0
+                    },
+                    "avg_latency_ms": {
+                        "type": "number",
+                        "title": "Avg Latency Ms",
+                        "default": 0.0
+                    },
+                    "p50_latency_ms": {
+                        "type": "integer",
+                        "title": "P50 Latency Ms",
+                        "default": 0
+                    },
+                    "p95_latency_ms": {
+                        "type": "integer",
+                        "title": "P95 Latency Ms",
+                        "default": 0
+                    },
+                    "max_latency_ms": {
+                        "type": "integer",
+                        "title": "Max Latency Ms",
+                        "default": 0
+                    }
+                },
+                "type": "object",
+                "required": [
+                    "ts"
+                ],
+                "title": "ApiCallBucketResponse"
+            },
+            "ApiCallStatsResponse": {
+                "properties": {
+                    "count": {
+                        "type": "integer",
+                        "title": "Count",
+                        "default": 0
+                    },
+                    "error_count": {
+                        "type": "integer",
+                        "title": "Error Count",
+                        "default": 0
+                    },
+                    "avg_latency_ms": {
+                        "type": "number",
+                        "title": "Avg Latency Ms",
+                        "default": 0.0
+                    },
+                    "p50_latency_ms": {
+                        "type": "integer",
+                        "title": "P50 Latency Ms",
+                        "default": 0
+                    },
+                    "p95_latency_ms": {
+                        "type": "integer",
+                        "title": "P95 Latency Ms",
+                        "default": 0
+                    },
+                    "max_latency_ms": {
+                        "type": "integer",
+                        "title": "Max Latency Ms",
+                        "default": 0
+                    }
+                },
+                "type": "object",
+                "title": "ApiCallStatsResponse"
+            },
+            "ApiCallsReportResponse": {
+                "properties": {
+                    "window_hours": {
+                        "type": "integer",
+                        "title": "Window Hours"
+                    },
+                    "bucket": {
+                        "type": "string",
+                        "title": "Bucket"
+                    },
+                    "buckets": {
+                        "items": {
+                            "$ref": "#/components/schemas/ApiCallBucketResponse"
+                        },
+                        "type": "array",
+                        "title": "Buckets"
+                    },
+                    "endpoints": {
+                        "items": {
+                            "$ref": "#/components/schemas/EndpointStatResponse"
+                        },
+                        "type": "array",
+                        "title": "Endpoints"
+                    },
+                    "errors": {
+                        "items": {
+                            "$ref": "#/components/schemas/ErrorStatResponse"
+                        },
+                        "type": "array",
+                        "title": "Errors"
+                    }
+                },
+                "type": "object",
+                "required": [
+                    "window_hours",
+                    "bucket"
+                ],
+                "title": "ApiCallsReportResponse"
+            },
+            "BatchUploadRequest": {
+                "properties": {
+                    "blobs": {
+                        "items": {
+                            "$ref": "#/components/schemas/BlobInput"
+                        },
+                        "type": "array",
+                        "title": "Blobs"
+                    },
+                    "checkpoint_id": {
+                        "type": "string",
+                        "title": "Checkpoint Id",
+                        "default": ""
+                    }
+                },
+                "type": "object",
+                "title": "BatchUploadRequest"
+            },
+            "BatchUploadResponse": {
+                "properties": {
+                    "blob_names": {
+                        "items": {
+                            "type": "string"
+                        },
+                        "type": "array",
+                        "title": "Blob Names"
+                    }
+                },
+                "type": "object",
+                "title": "BatchUploadResponse"
+            },
+            "BlobInput": {
+                "properties": {
+                    "content": {
+                        "type": "string",
+                        "title": "Content"
+                    },
+                    "path": {
+                        "type": "string",
+                        "minLength": 1,
+                        "title": "Path"
+                    }
+                },
+                "type": "object",
+                "required": [
+                    "content",
+                    "path"
+                ],
+                "title": "BlobInput"
+            },
+            "BlobStatusRequest": {
+                "properties": {
+                    "blobs": {
+                        "$ref": "#/components/schemas/BlobsPayload"
+                    }
+                },
+                "type": "object",
+                "title": "BlobStatusRequest"
+            },
+            "BlobStatusResponse": {
+                "properties": {
+                    "unknown_blob_names": {
+                        "items": {
+                            "type": "string"
+                        },
+                        "type": "array",
+                        "title": "Unknown Blob Names"
+                    },
+                    "nonindexed_blob_names": {
+                        "items": {
+                            "type": "string"
+                        },
+                        "type": "array",
+                        "title": "Nonindexed Blob Names"
+                    },
+                    "checkpoint_not_found": {
+                        "type": "boolean",
+                        "title": "Checkpoint Not Found",
+                        "default": false
+                    }
+                },
+                "type": "object",
+                "title": "BlobStatusResponse"
+            },
+            "BlobsPayload": {
+                "properties": {
+                    "checkpoint_id": {
+                        "type": "string",
+                        "title": "Checkpoint Id",
+                        "default": ""
+                    },
+                    "added_blobs": {
+                        "items": {
+                            "type": "string"
+                        },
+                        "type": "array",
+                        "title": "Added Blobs"
+                    },
+                    "deleted_blobs": {
+                        "items": {
+                            "type": "string"
+                        },
+                        "type": "array",
+                        "title": "Deleted Blobs"
+                    }
+                },
+                "type": "object",
+                "title": "BlobsPayload"
+            },
+            "CheckpointBlobsRequest": {
+                "properties": {
+                    "blobs": {
+                        "$ref": "#/components/schemas/BlobsPayload"
+                    }
+                },
+                "type": "object",
+                "title": "CheckpointBlobsRequest"
+            },
+            "CheckpointBlobsResponse": {
+                "properties": {
+                    "new_checkpoint_id": {
+                        "type": "string",
+                        "title": "New Checkpoint Id"
+                    }
+                },
+                "type": "object",
+                "required": [
+                    "new_checkpoint_id"
+                ],
+                "title": "CheckpointBlobsResponse"
+            },
+            "CodebaseRetrievalRequest": {
+                "properties": {
+                    "information_request": {
+                        "type": "string",
+                        "minLength": 1,
+                        "title": "Information Request"
+                    },
+                    "blobs": {
+                        "$ref": "#/components/schemas/BlobsPayload"
+                    },
+                    "chat_history": {
+                        "items": {},
+                        "type": "array",
+                        "title": "Chat History"
+                    }
+                },
+                "type": "object",
+                "required": [
+                    "information_request"
+                ],
+                "title": "CodebaseRetrievalRequest"
+            },
+            "CodebaseRetrievalResponse": {
+                "properties": {
+                    "formatted_retrieval": {
+                        "type": "string",
+                        "title": "Formatted Retrieval"
+                    },
+                    "codebase_retrieval_elapsed_ms": {
+                        "type": "integer",
+                        "title": "Codebase Retrieval Elapsed Ms"
+                    },
+                    "codebase_retrieval_total_tokens": {
+                        "type": "integer",
+                        "title": "Codebase Retrieval Total Tokens",
+                        "default": 0
+                    }
+                },
+                "type": "object",
+                "required": [
+                    "formatted_retrieval",
+                    "codebase_retrieval_elapsed_ms"
+                ],
+                "title": "CodebaseRetrievalResponse"
+            },
+            "CountStatResponse": {
+                "properties": {
+                    "key": {
+                        "type": "string",
+                        "title": "Key"
+                    },
+                    "count": {
+                        "type": "integer",
+                        "title": "Count",
+                        "default": 0
+                    }
+                },
+                "type": "object",
+                "required": [
+                    "key"
+                ],
+                "title": "CountStatResponse"
+            },
+            "CredentialCreateRequest": {
+                "properties": {
+                    "kind": {
+                        "type": "string",
+                        "enum": [
+                            "embed",
+                            "rerank",
+                            "llm_rerank",
+                            "query_rewrite",
+                            "intent"
+                        ],
+                        "title": "Kind"
+                    },
+                    "name": {
+                        "type": "string",
+                        "minLength": 1,
+                        "title": "Name"
+                    },
+                    "api_key": {
+                        "type": "string",
+                        "minLength": 1,
+                        "title": "Api Key"
+                    },
+                    "provider": {
+                        "anyOf": [
+                            {
+                                "type": "string"
+                            },
+                            {
+                                "type": "null"
+                            }
+                        ],
+                        "title": "Provider"
+                    },
+                    "status": {
+                        "type": "string",
+                        "enum": [
+                            "active",
+                            "disabled"
+                        ],
+                        "title": "Status",
+                        "default": "active"
+                    },
+                    "priority": {
+                        "type": "integer",
+                        "title": "Priority",
+                        "default": 100
+                    },
+                    "endpoint": {
+                        "anyOf": [
+                            {
+                                "type": "string"
+                            },
+                            {
+                                "type": "null"
+                            }
+                        ],
+                        "title": "Endpoint"
+                    },
+                    "model": {
+                        "anyOf": [
+                            {
+                                "type": "string"
+                            },
+                            {
+                                "type": "null"
+                            }
+                        ],
+                        "title": "Model"
+                    },
+                    "timeout_seconds": {
+                        "type": "integer",
+                        "title": "Timeout Seconds",
+                        "default": 30
+                    },
+                    "rate_limit": {
+                        "anyOf": [
+                            {
+                                "type": "integer"
+                            },
+                            {
+                                "type": "null"
+                            }
+                        ],
+                        "title": "Rate Limit"
+                    },
+                    "note": {
+                        "anyOf": [
+                            {
+                                "type": "string"
+                            },
+                            {
+                                "type": "null"
+                            }
+                        ],
+                        "title": "Note"
+                    },
+                    "dimensions": {
+                        "anyOf": [
+                            {
+                                "type": "integer"
+                            },
+                            {
+                                "type": "null"
+                            }
+                        ],
+                        "title": "Dimensions"
+                    },
+                    "max_batch_size": {
+                        "anyOf": [
+                            {
+                                "type": "integer"
+                            },
+                            {
+                                "type": "null"
+                            }
+                        ],
+                        "title": "Max Batch Size"
+                    },
+                    "max_batch_chars": {
+                        "anyOf": [
+                            {
+                                "type": "integer"
+                            },
+                            {
+                                "type": "null"
+                            }
+                        ],
+                        "title": "Max Batch Chars"
+                    },
+                    "max_input_chars": {
+                        "anyOf": [
+                            {
+                                "type": "integer"
+                            },
+                            {
+                                "type": "null"
+                            }
+                        ],
+                        "title": "Max Input Chars"
+                    },
+                    "input_overlap_chars": {
+                        "anyOf": [
+                            {
+                                "type": "integer"
+                            },
+                            {
+                                "type": "null"
+                            }
+                        ],
+                        "title": "Input Overlap Chars"
+                    },
+                    "top_n": {
+                        "anyOf": [
+                            {
+                                "type": "integer"
+                            },
+                            {
+                                "type": "null"
+                            }
+                        ],
+                        "title": "Top N"
+                    },
+                    "min_score": {
+                        "anyOf": [
+                            {
+                                "type": "number"
+                            },
+                            {
+                                "type": "null"
+                            }
+                        ],
+                        "title": "Min Score"
+                    },
+                    "tpm_limit": {
+                        "anyOf": [
+                            {
+                                "type": "integer"
+                            },
+                            {
+                                "type": "null"
+                            }
+                        ],
+                        "title": "Tpm Limit"
+                    },
+                    "max_candidates": {
+                        "anyOf": [
+                            {
+                                "type": "integer"
+                            },
+                            {
+                                "type": "null"
+                            }
+                        ],
+                        "title": "Max Candidates"
+                    },
+                    "output_top_k": {
+                        "anyOf": [
+                            {
+                                "type": "integer"
+                            },
+                            {
+                                "type": "null"
+                            }
+                        ],
+                        "title": "Output Top K"
+                    },
+                    "snippet_chars": {
+                        "anyOf": [
+                            {
+                                "type": "integer"
+                            },
+                            {
+                                "type": "null"
+                            }
+                        ],
+                        "title": "Snippet Chars"
+                    },
+                    "num_rewrites": {
+                        "anyOf": [
+                            {
+                                "type": "integer"
+                            },
+                            {
+                                "type": "null"
+                            }
+                        ],
+                        "title": "Num Rewrites"
+                    }
+                },
+                "type": "object",
+                "required": [
+                    "kind",
+                    "name",
+                    "api_key"
+                ],
+                "title": "CredentialCreateRequest"
+            },
+            "CredentialDuplicateRequest": {
+                "properties": {
+                    "name": {
+                        "anyOf": [
+                            {
+                                "type": "string",
+                                "minLength": 1
+                            },
+                            {
+                                "type": "null"
+                            }
+                        ],
+                        "title": "Name"
+                    },
+                    "api_key": {
+                        "anyOf": [
+                            {
+                                "type": "string",
+                                "minLength": 1
+                            },
+                            {
+                                "type": "null"
+                            }
+                        ],
+                        "title": "Api Key"
+                    },
+                    "kind": {
+                        "anyOf": [
+                            {
+                                "type": "string",
+                                "enum": [
+                                    "embed",
+                                    "rerank",
+                                    "llm_rerank",
+                                    "query_rewrite",
+                                    "intent"
+                                ]
+                            },
+                            {
+                                "type": "null"
+                            }
+                        ],
+                        "title": "Kind"
+                    },
+                    "provider": {
+                        "anyOf": [
+                            {
+                                "type": "string"
+                            },
+                            {
+                                "type": "null"
+                            }
+                        ],
+                        "title": "Provider"
+                    },
+                    "status": {
+                        "anyOf": [
+                            {
+                                "type": "string",
+                                "enum": [
+                                    "active",
+                                    "disabled"
+                                ]
+                            },
+                            {
+                                "type": "null"
+                            }
+                        ],
+                        "title": "Status"
+                    },
+                    "priority": {
+                        "anyOf": [
+                            {
+                                "type": "integer"
+                            },
+                            {
+                                "type": "null"
+                            }
+                        ],
+                        "title": "Priority"
+                    },
+                    "endpoint": {
+                        "anyOf": [
+                            {
+                                "type": "string"
+                            },
+                            {
+                                "type": "null"
+                            }
+                        ],
+                        "title": "Endpoint"
+                    },
+                    "model": {
+                        "anyOf": [
+                            {
+                                "type": "string"
+                            },
+                            {
+                                "type": "null"
+                            }
+                        ],
+                        "title": "Model"
+                    },
+                    "timeout_seconds": {
+                        "anyOf": [
+                            {
+                                "type": "integer"
+                            },
+                            {
+                                "type": "null"
+                            }
+                        ],
+                        "title": "Timeout Seconds"
+                    },
+                    "rate_limit": {
+                        "anyOf": [
+                            {
+                                "type": "integer"
+                            },
+                            {
+                                "type": "null"
+                            }
+                        ],
+                        "title": "Rate Limit"
+                    },
+                    "note": {
+                        "anyOf": [
+                            {
+                                "type": "string"
+                            },
+                            {
+                                "type": "null"
+                            }
+                        ],
+                        "title": "Note"
+                    },
+                    "dimensions": {
+                        "anyOf": [
+                            {
+                                "type": "integer"
+                            },
+                            {
+                                "type": "null"
+                            }
+                        ],
+                        "title": "Dimensions"
+                    },
+                    "max_batch_size": {
+                        "anyOf": [
+                            {
+                                "type": "integer"
+                            },
+                            {
+                                "type": "null"
+                            }
+                        ],
+                        "title": "Max Batch Size"
+                    },
+                    "max_batch_chars": {
+                        "anyOf": [
+                            {
+                                "type": "integer"
+                            },
+                            {
+                                "type": "null"
+                            }
+                        ],
+                        "title": "Max Batch Chars"
+                    },
+                    "max_input_chars": {
+                        "anyOf": [
+                            {
+                                "type": "integer"
+                            },
+                            {
+                                "type": "null"
+                            }
+                        ],
+                        "title": "Max Input Chars"
+                    },
+                    "input_overlap_chars": {
+                        "anyOf": [
+                            {
+                                "type": "integer"
+                            },
+                            {
+                                "type": "null"
+                            }
+                        ],
+                        "title": "Input Overlap Chars"
+                    },
+                    "top_n": {
+                        "anyOf": [
+                            {
+                                "type": "integer"
+                            },
+                            {
+                                "type": "null"
+                            }
+                        ],
+                        "title": "Top N"
+                    },
+                    "min_score": {
+                        "anyOf": [
+                            {
+                                "type": "number"
+                            },
+                            {
+                                "type": "null"
+                            }
+                        ],
+                        "title": "Min Score"
+                    },
+                    "tpm_limit": {
+                        "anyOf": [
+                            {
+                                "type": "integer"
+                            },
+                            {
+                                "type": "null"
+                            }
+                        ],
+                        "title": "Tpm Limit"
+                    },
+                    "max_candidates": {
+                        "anyOf": [
+                            {
+                                "type": "integer"
+                            },
+                            {
+                                "type": "null"
+                            }
+                        ],
+                        "title": "Max Candidates"
+                    },
+                    "output_top_k": {
+                        "anyOf": [
+                            {
+                                "type": "integer"
+                            },
+                            {
+                                "type": "null"
+                            }
+                        ],
+                        "title": "Output Top K"
+                    },
+                    "snippet_chars": {
+                        "anyOf": [
+                            {
+                                "type": "integer"
+                            },
+                            {
+                                "type": "null"
+                            }
+                        ],
+                        "title": "Snippet Chars"
+                    },
+                    "num_rewrites": {
+                        "anyOf": [
+                            {
+                                "type": "integer"
+                            },
+                            {
+                                "type": "null"
+                            }
+                        ],
+                        "title": "Num Rewrites"
+                    }
+                },
+                "type": "object",
+                "title": "CredentialDuplicateRequest",
+                "description": "\u4ece\u6e90\u51ed\u636e\u514b\u9686\u4e00\u4e2a\u65b0\u901a\u9053\uff1a\u6240\u6709\u5b57\u6bb5\u53ef\u9009\uff0c\u63d0\u4f9b\u5373\u8986\u76d6\uff0c\u7701\u7565\u5373\u7ee7\u627f\u6e90\u884c\u3002\n\n\u7701\u7565 api_key \u5373\u590d\u7528\u6e90 key\uff0c\u914d\u5408\u8986\u76d6 kind/model \u53ef\u628a\u67d0\u628a key \u7684\u901a\u9053\u590d\u5236\u6210\u522b\u7684\u7528\u9014\n\uff08\u5982\u590d\u5236 embed \u884c\u6539\u6210 rerank\uff09\uff0c\u4e0d\u518d\u649e\u552f\u4e00\u7ea6\u675f\u3002"
+            },
+            "CredentialListResponse": {
+                "properties": {
+                    "credentials": {
+                        "items": {
+                            "$ref": "#/components/schemas/CredentialResponse"
+                        },
+                        "type": "array",
+                        "title": "Credentials"
+                    }
+                },
+                "type": "object",
+                "title": "CredentialListResponse"
+            },
+            "CredentialResponse": {
+                "properties": {
+                    "id": {
+                        "type": "integer",
+                        "title": "Id"
+                    },
+                    "kind": {
+                        "type": "string",
+                        "enum": [
+                            "embed",
+                            "rerank",
+                            "llm_rerank",
+                            "query_rewrite",
+                            "intent"
+                        ],
+                        "title": "Kind"
+                    },
+                    "provider": {
+                        "anyOf": [
+                            {
+                                "type": "string"
+                            },
+                            {
+                                "type": "null"
+                            }
+                        ],
+                        "title": "Provider"
+                    },
+                    "name": {
+                        "type": "string",
+                        "title": "Name"
+                    },
+                    "status": {
+                        "type": "string",
+                        "title": "Status"
+                    },
+                    "priority": {
+                        "type": "integer",
+                        "title": "Priority"
+                    },
+                    "endpoint": {
+                        "anyOf": [
+                            {
+                                "type": "string"
+                            },
+                            {
+                                "type": "null"
+                            }
+                        ],
+                        "title": "Endpoint"
+                    },
+                    "model": {
+                        "anyOf": [
+                            {
+                                "type": "string"
+                            },
+                            {
+                                "type": "null"
+                            }
+                        ],
+                        "title": "Model"
+                    },
+                    "timeout_seconds": {
+                        "type": "integer",
+                        "title": "Timeout Seconds"
+                    },
+                    "rate_limit": {
+                        "anyOf": [
+                            {
+                                "type": "integer"
+                            },
+                            {
+                                "type": "null"
+                            }
+                        ],
+                        "title": "Rate Limit"
+                    },
+                    "note": {
+                        "anyOf": [
+                            {
+                                "type": "string"
+                            },
+                            {
+                                "type": "null"
+                            }
+                        ],
+                        "title": "Note"
+                    },
+                    "dimensions": {
+                        "anyOf": [
+                            {
+                                "type": "integer"
+                            },
+                            {
+                                "type": "null"
+                            }
+                        ],
+                        "title": "Dimensions"
+                    },
+                    "max_batch_size": {
+                        "anyOf": [
+                            {
+                                "type": "integer"
+                            },
+                            {
+                                "type": "null"
+                            }
+                        ],
+                        "title": "Max Batch Size"
+                    },
+                    "max_batch_chars": {
+                        "anyOf": [
+                            {
+                                "type": "integer"
+                            },
+                            {
+                                "type": "null"
+                            }
+                        ],
+                        "title": "Max Batch Chars"
+                    },
+                    "max_input_chars": {
+                        "anyOf": [
+                            {
+                                "type": "integer"
+                            },
+                            {
+                                "type": "null"
+                            }
+                        ],
+                        "title": "Max Input Chars"
+                    },
+                    "input_overlap_chars": {
+                        "anyOf": [
+                            {
+                                "type": "integer"
+                            },
+                            {
+                                "type": "null"
+                            }
+                        ],
+                        "title": "Input Overlap Chars"
+                    },
+                    "top_n": {
+                        "anyOf": [
+                            {
+                                "type": "integer"
+                            },
+                            {
+                                "type": "null"
+                            }
+                        ],
+                        "title": "Top N"
+                    },
+                    "min_score": {
+                        "anyOf": [
+                            {
+                                "type": "number"
+                            },
+                            {
+                                "type": "null"
+                            }
+                        ],
+                        "title": "Min Score"
+                    },
+                    "tpm_limit": {
+                        "anyOf": [
+                            {
+                                "type": "integer"
+                            },
+                            {
+                                "type": "null"
+                            }
+                        ],
+                        "title": "Tpm Limit"
+                    },
+                    "max_candidates": {
+                        "anyOf": [
+                            {
+                                "type": "integer"
+                            },
+                            {
+                                "type": "null"
+                            }
+                        ],
+                        "title": "Max Candidates"
+                    },
+                    "output_top_k": {
+                        "anyOf": [
+                            {
+                                "type": "integer"
+                            },
+                            {
+                                "type": "null"
+                            }
+                        ],
+                        "title": "Output Top K"
+                    },
+                    "snippet_chars": {
+                        "anyOf": [
+                            {
+                                "type": "integer"
+                            },
+                            {
+                                "type": "null"
+                            }
+                        ],
+                        "title": "Snippet Chars"
+                    },
+                    "num_rewrites": {
+                        "anyOf": [
+                            {
+                                "type": "integer"
+                            },
+                            {
+                                "type": "null"
+                            }
+                        ],
+                        "title": "Num Rewrites"
+                    },
+                    "api_key_last4": {
+                        "type": "string",
+                        "title": "Api Key Last4"
+                    },
+                    "last_used_at": {
+                        "anyOf": [
+                            {
+                                "type": "string",
+                                "format": "date-time"
+                            },
+                            {
+                                "type": "null"
+                            }
+                        ],
+                        "title": "Last Used At"
+                    },
+                    "created_at": {
+                        "anyOf": [
+                            {
+                                "type": "string",
+                                "format": "date-time"
+                            },
+                            {
+                                "type": "null"
+                            }
+                        ],
+                        "title": "Created At"
+                    },
+                    "updated_at": {
+                        "anyOf": [
+                            {
+                                "type": "string",
+                                "format": "date-time"
+                            },
+                            {
+                                "type": "null"
+                            }
+                        ],
+                        "title": "Updated At"
+                    }
+                },
+                "type": "object",
+                "required": [
+                    "id",
+                    "kind",
+                    "name",
+                    "status",
+                    "priority",
+                    "timeout_seconds",
+                    "api_key_last4"
+                ],
+                "title": "CredentialResponse",
+                "description": "\u51ed\u636e\u89c6\u56fe\uff1a\u8131\u654f\uff0c\u53ea\u66b4\u9732 api_key \u5c3e 4 \u4f4d\u3002kind \u4e13\u5c5e\u53c2\u6570\u5bf9\u5176\u5b83 kind \u4e3a None\u3002"
+            },
+            "CredentialTokenStatResponse": {
+                "properties": {
+                    "credential_id": {
+                        "anyOf": [
+                            {
+                                "type": "integer"
+                            },
+                            {
+                                "type": "null"
+                            }
+                        ],
+                        "title": "Credential Id"
+                    },
+                    "calls": {
+                        "type": "integer",
+                        "title": "Calls",
+                        "default": 0
+                    },
+                    "total_tokens": {
+                        "type": "integer",
+                        "title": "Total Tokens",
+                        "default": 0
+                    }
+                },
+                "type": "object",
+                "title": "CredentialTokenStatResponse"
+            },
+            "CredentialUpdateRequest": {
+                "properties": {
+                    "kind": {
+                        "anyOf": [
+                            {
+                                "type": "string",
+                                "enum": [
+                                    "embed",
+                                    "rerank",
+                                    "llm_rerank",
+                                    "query_rewrite",
+                                    "intent"
+                                ]
+                            },
+                            {
+                                "type": "null"
+                            }
+                        ],
+                        "title": "Kind"
+                    },
+                    "name": {
+                        "anyOf": [
+                            {
+                                "type": "string"
+                            },
+                            {
+                                "type": "null"
+                            }
+                        ],
+                        "title": "Name"
+                    },
+                    "api_key": {
+                        "anyOf": [
+                            {
+                                "type": "string"
+                            },
+                            {
+                                "type": "null"
+                            }
+                        ],
+                        "title": "Api Key"
+                    },
+                    "provider": {
+                        "anyOf": [
+                            {
+                                "type": "string"
+                            },
+                            {
+                                "type": "null"
+                            }
+                        ],
+                        "title": "Provider"
+                    },
+                    "status": {
+                        "anyOf": [
+                            {
+                                "type": "string",
+                                "enum": [
+                                    "active",
+                                    "disabled"
+                                ]
+                            },
+                            {
+                                "type": "null"
+                            }
+                        ],
+                        "title": "Status"
+                    },
+                    "priority": {
+                        "anyOf": [
+                            {
+                                "type": "integer"
+                            },
+                            {
+                                "type": "null"
+                            }
+                        ],
+                        "title": "Priority"
+                    },
+                    "endpoint": {
+                        "anyOf": [
+                            {
+                                "type": "string"
+                            },
+                            {
+                                "type": "null"
+                            }
+                        ],
+                        "title": "Endpoint"
+                    },
+                    "model": {
+                        "anyOf": [
+                            {
+                                "type": "string"
+                            },
+                            {
+                                "type": "null"
+                            }
+                        ],
+                        "title": "Model"
+                    },
+                    "timeout_seconds": {
+                        "anyOf": [
+                            {
+                                "type": "integer"
+                            },
+                            {
+                                "type": "null"
+                            }
+                        ],
+                        "title": "Timeout Seconds"
+                    },
+                    "rate_limit": {
+                        "anyOf": [
+                            {
+                                "type": "integer"
+                            },
+                            {
+                                "type": "null"
+                            }
+                        ],
+                        "title": "Rate Limit"
+                    },
+                    "note": {
+                        "anyOf": [
+                            {
+                                "type": "string"
+                            },
+                            {
+                                "type": "null"
+                            }
+                        ],
+                        "title": "Note"
+                    },
+                    "dimensions": {
+                        "anyOf": [
+                            {
+                                "type": "integer"
+                            },
+                            {
+                                "type": "null"
+                            }
+                        ],
+                        "title": "Dimensions"
+                    },
+                    "max_batch_size": {
+                        "anyOf": [
+                            {
+                                "type": "integer"
+                            },
+                            {
+                                "type": "null"
+                            }
+                        ],
+                        "title": "Max Batch Size"
+                    },
+                    "max_batch_chars": {
+                        "anyOf": [
+                            {
+                                "type": "integer"
+                            },
+                            {
+                                "type": "null"
+                            }
+                        ],
+                        "title": "Max Batch Chars"
+                    },
+                    "max_input_chars": {
+                        "anyOf": [
+                            {
+                                "type": "integer"
+                            },
+                            {
+                                "type": "null"
+                            }
+                        ],
+                        "title": "Max Input Chars"
+                    },
+                    "input_overlap_chars": {
+                        "anyOf": [
+                            {
+                                "type": "integer"
+                            },
+                            {
+                                "type": "null"
+                            }
+                        ],
+                        "title": "Input Overlap Chars"
+                    },
+                    "top_n": {
+                        "anyOf": [
+                            {
+                                "type": "integer"
+                            },
+                            {
+                                "type": "null"
+                            }
+                        ],
+                        "title": "Top N"
+                    },
+                    "min_score": {
+                        "anyOf": [
+                            {
+                                "type": "number"
+                            },
+                            {
+                                "type": "null"
+                            }
+                        ],
+                        "title": "Min Score"
+                    },
+                    "tpm_limit": {
+                        "anyOf": [
+                            {
+                                "type": "integer"
+                            },
+                            {
+                                "type": "null"
+                            }
+                        ],
+                        "title": "Tpm Limit"
+                    },
+                    "max_candidates": {
+                        "anyOf": [
+                            {
+                                "type": "integer"
+                            },
+                            {
+                                "type": "null"
+                            }
+                        ],
+                        "title": "Max Candidates"
+                    },
+                    "output_top_k": {
+                        "anyOf": [
+                            {
+                                "type": "integer"
+                            },
+                            {
+                                "type": "null"
+                            }
+                        ],
+                        "title": "Output Top K"
+                    },
+                    "snippet_chars": {
+                        "anyOf": [
+                            {
+                                "type": "integer"
+                            },
+                            {
+                                "type": "null"
+                            }
+                        ],
+                        "title": "Snippet Chars"
+                    },
+                    "num_rewrites": {
+                        "anyOf": [
+                            {
+                                "type": "integer"
+                            },
+                            {
+                                "type": "null"
+                            }
+                        ],
+                        "title": "Num Rewrites"
+                    }
+                },
+                "type": "object",
+                "title": "CredentialUpdateRequest",
+                "description": "\u90e8\u5206\u66f4\u65b0\uff1a\u7701\u7565\u7684\u5b57\u6bb5\u4e0d\u6539\uff1bapi_key \u63d0\u4f9b\u5219\u540c\u6b65\u5237\u65b0 hash\u3002"
+            },
+            "DataFileStatResponse": {
+                "properties": {
+                    "name": {
+                        "type": "string",
+                        "title": "Name"
+                    },
+                    "bytes": {
+                        "type": "integer",
+                        "title": "Bytes",
+                        "default": 0
+                    }
+                },
+                "type": "object",
+                "required": [
+                    "name"
+                ],
+                "title": "DataFileStatResponse"
+            },
+            "EndpointStatResponse": {
+                "properties": {
+                    "endpoint": {
+                        "type": "string",
+                        "title": "Endpoint"
+                    },
+                    "method": {
+                        "type": "string",
+                        "title": "Method"
+                    },
+                    "count": {
+                        "type": "integer",
+                        "title": "Count",
+                        "default": 0
+                    },
+                    "error_count": {
+                        "type": "integer",
+                        "title": "Error Count",
+                        "default": 0
+                    },
+                    "error_rate": {
+                        "type": "number",
+                        "title": "Error Rate",
+                        "default": 0.0
+                    },
+                    "avg_latency_ms": {
+                        "type": "number",
+                        "title": "Avg Latency Ms",
+                        "default": 0.0
+                    },
+                    "p95_latency_ms": {
+                        "type": "integer",
+                        "title": "P95 Latency Ms",
+                        "default": 0
+                    }
+                },
+                "type": "object",
+                "required": [
+                    "endpoint",
+                    "method"
+                ],
+                "title": "EndpointStatResponse"
+            },
+            "ErrorStatResponse": {
+                "properties": {
+                    "status_code": {
+                        "type": "integer",
+                        "title": "Status Code"
+                    },
+                    "error_type": {
+                        "anyOf": [
+                            {
+                                "type": "string"
+                            },
+                            {
+                                "type": "null"
+                            }
+                        ],
+                        "title": "Error Type"
+                    },
+                    "count": {
+                        "type": "integer",
+                        "title": "Count",
+                        "default": 0
+                    },
+                    "last_ts": {
+                        "anyOf": [
+                            {
+                                "type": "string",
+                                "format": "date-time"
+                            },
+                            {
+                                "type": "null"
+                            }
+                        ],
+                        "title": "Last Ts"
+                    }
+                },
+                "type": "object",
+                "required": [
+                    "status_code"
+                ],
+                "title": "ErrorStatResponse"
+            },
+            "FindMissingRequest": {
+                "properties": {
+                    "mem_object_names": {
+                        "items": {
+                            "type": "string"
+                        },
+                        "type": "array",
+                        "title": "Mem Object Names"
+                    }
+                },
+                "type": "object",
+                "title": "FindMissingRequest"
+            },
+            "FindMissingResponse": {
+                "properties": {
+                    "unknown_memory_names": {
+                        "items": {
+                            "type": "string"
+                        },
+                        "type": "array",
+                        "title": "Unknown Memory Names"
+                    },
+                    "nonindexed_blob_names": {
+                        "items": {
+                            "type": "string"
+                        },
+                        "type": "array",
+                        "title": "Nonindexed Blob Names"
+                    }
+                },
+                "type": "object",
+                "title": "FindMissingResponse"
+            },
+            "GcRequest": {
+                "properties": {
+                    "ttl_days": {
+                        "type": "integer",
+                        "title": "Ttl Days",
+                        "default": 30
+                    },
+                    "dry_run": {
+                        "type": "boolean",
+                        "title": "Dry Run",
+                        "default": true
+                    },
+                    "limit": {
+                        "type": "integer",
+                        "title": "Limit",
+                        "default": 1000
+                    }
+                },
+                "type": "object",
+                "title": "GcRequest"
+            },
+            "GcResponse": {
+                "properties": {
+                    "dry_run": {
+                        "type": "boolean",
+                        "title": "Dry Run"
+                    },
+                    "ttl_days": {
+                        "type": "integer",
+                        "title": "Ttl Days"
+                    },
+                    "expired_chains": {
+                        "type": "integer",
+                        "title": "Expired Chains",
+                        "default": 0
+                    },
+                    "expired_blobs": {
+                        "type": "integer",
+                        "title": "Expired Blobs",
+                        "default": 0
+                    },
+                    "deletable_blobs": {
+                        "type": "integer",
+                        "title": "Deletable Blobs",
+                        "default": 0
+                    },
+                    "skipped_inflight": {
+                        "type": "integer",
+                        "title": "Skipped Inflight",
+                        "default": 0
+                    },
+                    "deleted_chains": {
+                        "type": "integer",
+                        "title": "Deleted Chains",
+                        "default": 0
+                    },
+                    "deleted_blobs": {
+                        "type": "integer",
+                        "title": "Deleted Blobs",
+                        "default": 0
+                    }
+                },
+                "type": "object",
+                "required": [
+                    "dry_run",
+                    "ttl_days"
+                ],
+                "title": "GcResponse"
+            },
+            "HTTPValidationError": {
+                "properties": {
+                    "detail": {
+                        "items": {
+                            "$ref": "#/components/schemas/ValidationError"
+                        },
+                        "type": "array",
+                        "title": "Detail"
+                    }
+                },
+                "type": "object",
+                "title": "HTTPValidationError"
+            },
+            "IndexInventoryReportResponse": {
+                "properties": {
+                    "blob_total": {
+                        "type": "integer",
+                        "title": "Blob Total",
+                        "default": 0
+                    },
+                    "blob_by_status": {
+                        "items": {
+                            "$ref": "#/components/schemas/CountStatResponse"
+                        },
+                        "type": "array",
+                        "title": "Blob By Status"
+                    },
+                    "blob_by_language": {
+                        "items": {
+                            "$ref": "#/components/schemas/CountStatResponse"
+                        },
+                        "type": "array",
+                        "title": "Blob By Language"
+                    },
+                    "blob_retrying": {
+                        "type": "integer",
+                        "title": "Blob Retrying",
+                        "default": 0
+                    },
+                    "blob_content_bytes": {
+                        "type": "integer",
+                        "title": "Blob Content Bytes",
+                        "default": 0
+                    },
+                    "chunk_total": {
+                        "type": "integer",
+                        "title": "Chunk Total",
+                        "default": 0
+                    },
+                    "chunk_pending_embed": {
+                        "type": "integer",
+                        "title": "Chunk Pending Embed",
+                        "default": 0
+                    },
+                    "chunk_by_type": {
+                        "items": {
+                            "$ref": "#/components/schemas/CountStatResponse"
+                        },
+                        "type": "array",
+                        "title": "Chunk By Type"
+                    },
+                    "chunk_content_bytes": {
+                        "type": "integer",
+                        "title": "Chunk Content Bytes",
+                        "default": 0
+                    },
+                    "blob_chunk_links": {
+                        "type": "integer",
+                        "title": "Blob Chunk Links",
+                        "default": 0
+                    },
+                    "symbol_total": {
+                        "type": "integer",
+                        "title": "Symbol Total",
+                        "default": 0
+                    },
+                    "symbol_by_kind": {
+                        "items": {
+                            "$ref": "#/components/schemas/CountStatResponse"
+                        },
+                        "type": "array",
+                        "title": "Symbol By Kind"
+                    },
+                    "chain_total": {
+                        "type": "integer",
+                        "title": "Chain Total",
+                        "default": 0
+                    },
+                    "chain_stale_7d": {
+                        "type": "integer",
+                        "title": "Chain Stale 7D",
+                        "default": 0
+                    },
+                    "chain_stale_30d": {
+                        "type": "integer",
+                        "title": "Chain Stale 30D",
+                        "default": 0
+                    },
+                    "staging_rows": {
+                        "type": "integer",
+                        "title": "Staging Rows",
+                        "default": 0
+                    }
+                },
+                "type": "object",
+                "title": "IndexInventoryReportResponse"
+            },
+            "IntentStatResponse": {
+                "properties": {
+                    "intent": {
+                        "anyOf": [
+                            {
+                                "type": "string"
+                            },
+                            {
+                                "type": "null"
+                            }
+                        ],
+                        "title": "Intent"
+                    },
+                    "count": {
+                        "type": "integer",
+                        "title": "Count",
+                        "default": 0
+                    },
+                    "empty_count": {
+                        "type": "integer",
+                        "title": "Empty Count",
+                        "default": 0
+                    },
+                    "empty_rate": {
+                        "type": "number",
+                        "title": "Empty Rate",
+                        "default": 0.0
+                    },
+                    "avg_total_ms": {
+                        "type": "number",
+                        "title": "Avg Total Ms",
+                        "default": 0.0
+                    },
+                    "path_boosted_count": {
+                        "type": "integer",
+                        "title": "Path Boosted Count",
+                        "default": 0
+                    }
+                },
+                "type": "object",
+                "title": "IntentStatResponse"
+            },
+            "ModelTokenStatResponse": {
+                "properties": {
+                    "model": {
+                        "type": "string",
+                        "title": "Model"
+                    },
+                    "kind": {
+                        "type": "string",
+                        "title": "Kind"
+                    },
+                    "calls": {
+                        "type": "integer",
+                        "title": "Calls",
+                        "default": 0
+                    },
+                    "prompt_tokens": {
+                        "type": "integer",
+                        "title": "Prompt Tokens",
+                        "default": 0
+                    },
+                    "completion_tokens": {
+                        "type": "integer",
+                        "title": "Completion Tokens",
+                        "default": 0
+                    },
+                    "total_tokens": {
+                        "type": "integer",
+                        "title": "Total Tokens",
+                        "default": 0
+                    },
+                    "avg_tokens_per_call": {
+                        "type": "number",
+                        "title": "Avg Tokens Per Call",
+                        "default": 0.0
+                    }
+                },
+                "type": "object",
+                "required": [
+                    "model",
+                    "kind"
+                ],
+                "title": "ModelTokenStatResponse"
+            },
+            "MonitoringStatsResponse": {
+                "properties": {
+                    "window_hours": {
+                        "type": "integer",
+                        "title": "Window Hours"
+                    },
+                    "api_calls": {
+                        "$ref": "#/components/schemas/ApiCallStatsResponse"
+                    },
+                    "tokens": {
+                        "items": {
+                            "$ref": "#/components/schemas/TokenKindStatsResponse"
+                        },
+                        "type": "array",
+                        "title": "Tokens"
+                    },
+                    "tokens_total": {
+                        "type": "integer",
+                        "title": "Tokens Total",
+                        "default": 0
+                    },
+                    "retrieval": {
+                        "$ref": "#/components/schemas/RetrievalStatsResponse"
+                    },
+                    "resource": {
+                        "anyOf": [
+                            {
+                                "$ref": "#/components/schemas/ResourceSnapshotResponse"
+                            },
+                            {
+                                "type": "null"
+                            }
+                        ]
+                    }
+                },
+                "type": "object",
+                "required": [
+                    "window_hours"
+                ],
+                "title": "MonitoringStatsResponse"
+            },
+            "QueueResetRequest": {
+                "properties": {
+                    "mode": {
+                        "type": "string",
+                        "enum": [
+                            "sync",
+                            "purge"
+                        ],
+                        "title": "Mode",
+                        "default": "sync"
+                    },
+                    "requeue": {
+                        "type": "boolean",
+                        "title": "Requeue",
+                        "default": true
+                    }
+                },
+                "type": "object",
+                "title": "QueueResetRequest"
+            },
+            "QueueResetResponse": {
+                "properties": {
+                    "removed": {
+                        "type": "integer",
+                        "title": "Removed",
+                        "default": 0
+                    },
+                    "requeued": {
+                        "type": "integer",
+                        "title": "Requeued",
+                        "default": 0
+                    },
+                    "queue_size": {
+                        "type": "integer",
+                        "title": "Queue Size",
+                        "default": 0
+                    },
+                    "db_pending": {
+                        "type": "integer",
+                        "title": "Db Pending",
+                        "default": 0
+                    }
+                },
+                "type": "object",
+                "title": "QueueResetResponse"
+            },
+            "QueueStatusResponse": {
+                "properties": {
+                    "enabled": {
+                        "type": "boolean",
+                        "title": "Enabled"
+                    },
+                    "main_size": {
+                        "type": "integer",
+                        "title": "Main Size",
+                        "default": 0
+                    },
+                    "inflight": {
+                        "type": "integer",
+                        "title": "Inflight",
+                        "default": 0
+                    },
+                    "db_pending": {
+                        "type": "integer",
+                        "title": "Db Pending",
+                        "default": 0
+                    }
+                },
+                "type": "object",
+                "required": [
+                    "enabled"
+                ],
+                "title": "QueueStatusResponse"
+            },
+            "ReloadCredentialsResponse": {
+                "properties": {
+                    "reloaded": {
+                        "type": "boolean",
+                        "title": "Reloaded"
+                    },
+                    "pool_size": {
+                        "type": "integer",
+                        "title": "Pool Size",
+                        "default": 0
+                    },
+                    "reason": {
+                        "anyOf": [
+                            {
+                                "type": "string"
+                            },
+                            {
+                                "type": "null"
+                            }
+                        ],
+                        "title": "Reason"
+                    }
+                },
+                "type": "object",
+                "required": [
+                    "reloaded"
+                ],
+                "title": "ReloadCredentialsResponse"
+            },
+            "RequeueStaleRequest": {
+                "properties": {
+                    "stale_hours": {
+                        "type": "integer",
+                        "title": "Stale Hours",
+                        "default": 24
+                    },
+                    "limit": {
+                        "type": "integer",
+                        "title": "Limit",
+                        "default": 100
+                    }
+                },
+                "type": "object",
+                "title": "RequeueStaleRequest"
+            },
+            "RequeueStaleResponse": {
+                "properties": {
+                    "requeued_count": {
+                        "type": "integer",
+                        "title": "Requeued Count",
+                        "default": 0
+                    }
+                },
+                "type": "object",
+                "title": "RequeueStaleResponse"
+            },
+            "ResourceBucketResponse": {
+                "properties": {
+                    "ts": {
+                        "type": "string",
+                        "format": "date-time",
+                        "title": "Ts"
+                    },
+                    "avg_cpu_percent": {
+                        "type": "number",
+                        "title": "Avg Cpu Percent",
+                        "default": 0.0
+                    },
+                    "max_cpu_percent": {
+                        "type": "number",
+                        "title": "Max Cpu Percent",
+                        "default": 0.0
+                    },
+                    "avg_mem_percent": {
+                        "type": "number",
+                        "title": "Avg Mem Percent",
+                        "default": 0.0
+                    },
+                    "max_mem_rss_bytes": {
+                        "type": "integer",
+                        "title": "Max Mem Rss Bytes",
+                        "default": 0
+                    },
+                    "disk_data_bytes": {
+                        "type": "integer",
+                        "title": "Disk Data Bytes",
+                        "default": 0
+                    },
+                    "disk_free_bytes": {
+                        "type": "integer",
+                        "title": "Disk Free Bytes",
+                        "default": 0
+                    }
+                },
+                "type": "object",
+                "required": [
+                    "ts"
+                ],
+                "title": "ResourceBucketResponse"
+            },
+            "ResourceSnapshotResponse": {
+                "properties": {
+                    "ts": {
+                        "anyOf": [
+                            {
+                                "type": "string",
+                                "format": "date-time"
+                            },
+                            {
+                                "type": "null"
+                            }
+                        ],
+                        "title": "Ts"
+                    },
+                    "mem_rss_bytes": {
+                        "type": "integer",
+                        "title": "Mem Rss Bytes",
+                        "default": 0
+                    },
+                    "mem_percent": {
+                        "type": "number",
+                        "title": "Mem Percent",
+                        "default": 0.0
+                    },
+                    "cpu_percent": {
+                        "type": "number",
+                        "title": "Cpu Percent",
+                        "default": 0.0
+                    },
+                    "disk_free_bytes": {
+                        "type": "integer",
+                        "title": "Disk Free Bytes",
+                        "default": 0
+                    },
+                    "disk_total_bytes": {
+                        "type": "integer",
+                        "title": "Disk Total Bytes",
+                        "default": 0
+                    },
+                    "disk_data_bytes": {
+                        "type": "integer",
+                        "title": "Disk Data Bytes",
+                        "default": 0
+                    }
+                },
+                "type": "object",
+                "title": "ResourceSnapshotResponse"
+            },
+            "ResourcesReportResponse": {
+                "properties": {
+                    "window_hours": {
+                        "type": "integer",
+                        "title": "Window Hours"
+                    },
+                    "bucket": {
+                        "type": "string",
+                        "title": "Bucket"
+                    },
+                    "buckets": {
+                        "items": {
+                            "$ref": "#/components/schemas/ResourceBucketResponse"
+                        },
+                        "type": "array",
+                        "title": "Buckets"
+                    },
+                    "disk_total_bytes": {
+                        "type": "integer",
+                        "title": "Disk Total Bytes",
+                        "default": 0
+                    },
+                    "disk_growth_bytes_per_day": {
+                        "type": "number",
+                        "title": "Disk Growth Bytes Per Day",
+                        "default": 0.0
+                    },
+                    "disk_days_until_full": {
+                        "anyOf": [
+                            {
+                                "type": "number"
+                            },
+                            {
+                                "type": "null"
+                            }
+                        ],
+                        "title": "Disk Days Until Full"
+                    }
+                },
+                "type": "object",
+                "required": [
+                    "window_hours",
+                    "bucket"
+                ],
+                "title": "ResourcesReportResponse"
+            },
+            "RetrievalBucketResponse": {
+                "properties": {
+                    "ts": {
+                        "type": "string",
+                        "format": "date-time",
+                        "title": "Ts"
+                    },
+                    "count": {
+                        "type": "integer",
+                        "title": "Count",
+                        "default": 0
+                    },
+                    "empty_count": {
+                        "type": "integer",
+                        "title": "Empty Count",
+                        "default": 0
+                    },
+                    "empty_rate": {
+                        "type": "number",
+                        "title": "Empty Rate",
+                        "default": 0.0
+                    },
+                    "avg_hit_count": {
+                        "type": "number",
+                        "title": "Avg Hit Count",
+                        "default": 0.0
+                    },
+                    "avg_total_ms": {
+                        "type": "number",
+                        "title": "Avg Total Ms",
+                        "default": 0.0
+                    },
+                    "p95_total_ms": {
+                        "type": "integer",
+                        "title": "P95 Total Ms",
+                        "default": 0
+                    }
+                },
+                "type": "object",
+                "required": [
+                    "ts"
+                ],
+                "title": "RetrievalBucketResponse"
+            },
+            "RetrievalConfigEffective": {
+                "properties": {
+                    "retrieval": {
+                        "additionalProperties": true,
+                        "type": "object",
+                        "title": "Retrieval"
+                    },
+                    "flags": {
+                        "additionalProperties": true,
+                        "type": "object",
+                        "title": "Flags"
+                    },
+                    "milvus": {
+                        "additionalProperties": true,
+                        "type": "object",
+                        "title": "Milvus"
+                    },
+                    "rerank": {
+                        "additionalProperties": true,
+                        "type": "object",
+                        "title": "Rerank"
+                    }
+                },
+                "type": "object",
+                "title": "RetrievalConfigEffective",
+                "description": "\u5f53\u524d\u5b9e\u9645\u751f\u6548\u7684\u70ed\u53c2\u6570\u5feb\u7167\uff08\u53ea\u8bfb\u767d\u540d\u5355\u5b57\u6bb5\uff0c\u7edd\u4e0d\u542b\u5bc6\u94a5\uff09\u3002"
+            },
+            "RetrievalConfigPatchRequest": {
+                "properties": {
+                    "retrieval": {
+                        "additionalProperties": true,
+                        "type": "object",
+                        "title": "Retrieval"
+                    },
+                    "flags": {
+                        "additionalProperties": true,
+                        "type": "object",
+                        "title": "Flags"
+                    },
+                    "milvus": {
+                        "additionalProperties": true,
+                        "type": "object",
+                        "title": "Milvus"
+                    },
+                    "rerank": {
+                        "additionalProperties": true,
+                        "type": "object",
+                        "title": "Rerank"
+                    }
+                },
+                "type": "object",
+                "title": "RetrievalConfigPatchRequest",
+                "description": "L0 \u68c0\u7d22\u53c2\u6570\u70ed\u6539\u8bf7\u6c42\u3002\n\n\u503c\u4e00\u5f8b\u7528 ``Any``\uff1a\u70ed\u6539\u8bed\u4e49\u8981\u6c42\u5b57\u7b26\u4e32\u80fd\u88ab pydantic \u5f3a\u8f6c\uff08CLI ``--param K=V`` \u4f20\n``\"30\"`` / ``\"false\"``\uff09\uff0c\u6545\u4e0d\u5728\u6b64\u5c42\u7ea6\u675f\u7c7b\u578b\uff1bkey \u767d\u540d\u5355\u4e0e\u8303\u56f4\u6821\u9a8c\u7531 application \u5c42\nreconfigurator \u8d1f\u8d23\uff08\u672a\u77e5 key \u2192 422\uff0c\u8d8a\u754c \u2192 422\uff09\u3002\u56db\u7ec4\u5bf9\u5e94 HOT_*_FIELDS\u3002"
+            },
+            "RetrievalConfigResponse": {
+                "properties": {
+                    "generation": {
+                        "type": "integer",
+                        "title": "Generation"
+                    },
+                    "effective": {
+                        "$ref": "#/components/schemas/RetrievalConfigEffective"
+                    },
+                    "reranker_reloaded": {
+                        "anyOf": [
+                            {
+                                "type": "boolean"
+                            },
+                            {
+                                "type": "null"
+                            }
+                        ],
+                        "title": "Reranker Reloaded"
+                    }
+                },
+                "type": "object",
+                "required": [
+                    "generation",
+                    "effective"
+                ],
+                "title": "RetrievalConfigResponse"
+            },
+            "RetrievalQueryDetailResponse": {
+                "properties": {
+                    "ts": {
+                        "type": "string",
+                        "format": "date-time",
+                        "title": "Ts"
+                    },
+                    "source": {
+                        "type": "string",
+                        "title": "Source"
+                    },
+                    "query_text": {
+                        "anyOf": [
+                            {
+                                "type": "string"
+                            },
+                            {
+                                "type": "null"
+                            }
+                        ],
+                        "title": "Query Text"
+                    },
+                    "total_ms": {
+                        "type": "integer",
+                        "title": "Total Ms"
+                    },
+                    "hit_count": {
+                        "type": "integer",
+                        "title": "Hit Count"
+                    },
+                    "scope_size": {
+                        "anyOf": [
+                            {
+                                "type": "integer"
+                            },
+                            {
+                                "type": "null"
+                            }
+                        ],
+                        "title": "Scope Size"
+                    },
+                    "intent": {
+                        "anyOf": [
+                            {
+                                "type": "string"
+                            },
+                            {
+                                "type": "null"
+                            }
+                        ],
+                        "title": "Intent"
+                    },
+                    "path_boosted": {
+                        "type": "boolean",
+                        "title": "Path Boosted",
+                        "default": false
+                    }
+                },
+                "type": "object",
+                "required": [
+                    "ts",
+                    "source",
+                    "total_ms",
+                    "hit_count"
+                ],
+                "title": "RetrievalQueryDetailResponse"
+            },
+            "RetrievalQueryListResponse": {
+                "properties": {
+                    "window_hours": {
+                        "type": "integer",
+                        "title": "Window Hours"
+                    },
+                    "items": {
+                        "items": {
+                            "$ref": "#/components/schemas/RetrievalQueryDetailResponse"
+                        },
+                        "type": "array",
+                        "title": "Items"
+                    }
+                },
+                "type": "object",
+                "required": [
+                    "window_hours"
+                ],
+                "title": "RetrievalQueryListResponse"
+            },
+            "RetrievalReportResponse": {
+                "properties": {
+                    "window_hours": {
+                        "type": "integer",
+                        "title": "Window Hours"
+                    },
+                    "bucket": {
+                        "type": "string",
+                        "title": "Bucket"
+                    },
+                    "buckets": {
+                        "items": {
+                            "$ref": "#/components/schemas/RetrievalBucketResponse"
+                        },
+                        "type": "array",
+                        "title": "Buckets"
+                    },
+                    "stages": {
+                        "items": {
+                            "$ref": "#/components/schemas/StageStatResponse"
+                        },
+                        "type": "array",
+                        "title": "Stages"
+                    },
+                    "intents": {
+                        "items": {
+                            "$ref": "#/components/schemas/IntentStatResponse"
+                        },
+                        "type": "array",
+                        "title": "Intents"
+                    },
+                    "scopes": {
+                        "items": {
+                            "$ref": "#/components/schemas/ScopeBucketStatResponse"
+                        },
+                        "type": "array",
+                        "title": "Scopes"
+                    }
+                },
+                "type": "object",
+                "required": [
+                    "window_hours",
+                    "bucket"
+                ],
+                "title": "RetrievalReportResponse"
+            },
+            "RetrievalStatsResponse": {
+                "properties": {
+                    "count": {
+                        "type": "integer",
+                        "title": "Count",
+                        "default": 0
+                    },
+                    "empty_count": {
+                        "type": "integer",
+                        "title": "Empty Count",
+                        "default": 0
+                    },
+                    "empty_rate": {
+                        "type": "number",
+                        "title": "Empty Rate",
+                        "default": 0.0
+                    }
+                },
+                "type": "object",
+                "title": "RetrievalStatsResponse"
+            },
+            "ScopeBucketStatResponse": {
+                "properties": {
+                    "label": {
+                        "type": "string",
+                        "title": "Label"
+                    },
+                    "count": {
+                        "type": "integer",
+                        "title": "Count",
+                        "default": 0
+                    },
+                    "empty_rate": {
+                        "type": "number",
+                        "title": "Empty Rate",
+                        "default": 0.0
+                    },
+                    "p95_total_ms": {
+                        "type": "integer",
+                        "title": "P95 Total Ms",
+                        "default": 0
+                    }
+                },
+                "type": "object",
+                "required": [
+                    "label"
+                ],
+                "title": "ScopeBucketStatResponse"
+            },
+            "StageStatResponse": {
+                "properties": {
+                    "stage": {
+                        "type": "string",
+                        "title": "Stage"
+                    },
+                    "count": {
+                        "type": "integer",
+                        "title": "Count",
+                        "default": 0
+                    },
+                    "avg_ms": {
+                        "type": "number",
+                        "title": "Avg Ms",
+                        "default": 0.0
+                    },
+                    "p95_ms": {
+                        "type": "integer",
+                        "title": "P95 Ms",
+                        "default": 0
+                    },
+                    "max_ms": {
+                        "type": "integer",
+                        "title": "Max Ms",
+                        "default": 0
+                    }
+                },
+                "type": "object",
+                "required": [
+                    "stage"
+                ],
+                "title": "StageStatResponse"
+            },
+            "StorageReportResponse": {
+                "properties": {
+                    "dialect": {
+                        "type": "string",
+                        "title": "Dialect",
+                        "default": ""
+                    },
+                    "total_table_bytes": {
+                        "type": "integer",
+                        "title": "Total Table Bytes",
+                        "default": 0
+                    },
+                    "tables": {
+                        "items": {
+                            "$ref": "#/components/schemas/TableSpaceStatResponse"
+                        },
+                        "type": "array",
+                        "title": "Tables"
+                    },
+                    "data_dir": {
+                        "anyOf": [
+                            {
+                                "type": "string"
+                            },
+                            {
+                                "type": "null"
+                            }
+                        ],
+                        "title": "Data Dir"
+                    },
+                    "data_files": {
+                        "items": {
+                            "$ref": "#/components/schemas/DataFileStatResponse"
+                        },
+                        "type": "array",
+                        "title": "Data Files"
+                    },
+                    "data_dir_total_bytes": {
+                        "type": "integer",
+                        "title": "Data Dir Total Bytes",
+                        "default": 0
+                    },
+                    "vector": {
+                        "anyOf": [
+                            {
+                                "$ref": "#/components/schemas/VectorStoreStatResponse"
+                            },
+                            {
+                                "type": "null"
+                            }
+                        ]
+                    }
+                },
+                "type": "object",
+                "title": "StorageReportResponse"
+            },
+            "TableSpaceStatResponse": {
+                "properties": {
+                    "table": {
+                        "type": "string",
+                        "title": "Table"
+                    },
+                    "bytes": {
+                        "type": "integer",
+                        "title": "Bytes",
+                        "default": 0
+                    },
+                    "rows": {
+                        "type": "integer",
+                        "title": "Rows",
+                        "default": 0
+                    },
+                    "approximate": {
+                        "type": "boolean",
+                        "title": "Approximate",
+                        "default": false
+                    }
+                },
+                "type": "object",
+                "required": [
+                    "table"
+                ],
+                "title": "TableSpaceStatResponse"
+            },
+            "TokenBucketResponse": {
+                "properties": {
+                    "ts": {
+                        "type": "string",
+                        "format": "date-time",
+                        "title": "Ts"
+                    },
+                    "kind": {
+                        "type": "string",
+                        "title": "Kind"
+                    },
+                    "calls": {
+                        "type": "integer",
+                        "title": "Calls",
+                        "default": 0
+                    },
+                    "prompt_tokens": {
+                        "type": "integer",
+                        "title": "Prompt Tokens",
+                        "default": 0
+                    },
+                    "completion_tokens": {
+                        "type": "integer",
+                        "title": "Completion Tokens",
+                        "default": 0
+                    },
+                    "total_tokens": {
+                        "type": "integer",
+                        "title": "Total Tokens",
+                        "default": 0
+                    }
+                },
+                "type": "object",
+                "required": [
+                    "ts",
+                    "kind"
+                ],
+                "title": "TokenBucketResponse"
+            },
+            "TokenKindStatsResponse": {
+                "properties": {
+                    "kind": {
+                        "type": "string",
+                        "title": "Kind"
+                    },
+                    "calls": {
+                        "type": "integer",
+                        "title": "Calls"
+                    },
+                    "prompt_tokens": {
+                        "type": "integer",
+                        "title": "Prompt Tokens"
+                    },
+                    "completion_tokens": {
+                        "type": "integer",
+                        "title": "Completion Tokens"
+                    },
+                    "total_tokens": {
+                        "type": "integer",
+                        "title": "Total Tokens"
+                    }
+                },
+                "type": "object",
+                "required": [
+                    "kind",
+                    "calls",
+                    "prompt_tokens",
+                    "completion_tokens",
+                    "total_tokens"
+                ],
+                "title": "TokenKindStatsResponse"
+            },
+            "TokensReportResponse": {
+                "properties": {
+                    "window_hours": {
+                        "type": "integer",
+                        "title": "Window Hours"
+                    },
+                    "bucket": {
+                        "type": "string",
+                        "title": "Bucket"
+                    },
+                    "buckets": {
+                        "items": {
+                            "$ref": "#/components/schemas/TokenBucketResponse"
+                        },
+                        "type": "array",
+                        "title": "Buckets"
+                    },
+                    "models": {
+                        "items": {
+                            "$ref": "#/components/schemas/ModelTokenStatResponse"
+                        },
+                        "type": "array",
+                        "title": "Models"
+                    },
+                    "credentials": {
+                        "items": {
+                            "$ref": "#/components/schemas/CredentialTokenStatResponse"
+                        },
+                        "type": "array",
+                        "title": "Credentials"
+                    },
+                    "tokens_total": {
+                        "type": "integer",
+                        "title": "Tokens Total",
+                        "default": 0
+                    }
+                },
+                "type": "object",
+                "required": [
+                    "window_hours",
+                    "bucket"
+                ],
+                "title": "TokensReportResponse"
+            },
+            "ValidationError": {
+                "properties": {
+                    "loc": {
+                        "items": {
+                            "anyOf": [
+                                {
+                                    "type": "string"
+                                },
+                                {
+                                    "type": "integer"
+                                }
+                            ]
+                        },
+                        "type": "array",
+                        "title": "Location"
+                    },
+                    "msg": {
+                        "type": "string",
+                        "title": "Message"
+                    },
+                    "type": {
+                        "type": "string",
+                        "title": "Error Type"
+                    },
+                    "input": {
+                        "title": "Input"
+                    },
+                    "ctx": {
+                        "type": "object",
+                        "title": "Context"
+                    }
+                },
+                "type": "object",
+                "required": [
+                    "loc",
+                    "msg",
+                    "type"
+                ],
+                "title": "ValidationError"
+            },
+            "VectorCollectionStatResponse": {
+                "properties": {
+                    "name": {
+                        "type": "string",
+                        "title": "Name"
+                    },
+                    "rows": {
+                        "type": "integer",
+                        "title": "Rows",
+                        "default": 0
+                    },
+                    "est_bytes": {
+                        "type": "integer",
+                        "title": "Est Bytes",
+                        "default": 0
+                    }
+                },
+                "type": "object",
+                "required": [
+                    "name"
+                ],
+                "title": "VectorCollectionStatResponse"
+            },
+            "VectorStoreStatResponse": {
+                "properties": {
+                    "mode": {
+                        "type": "string",
+                        "title": "Mode",
+                        "default": "unavailable"
+                    },
+                    "collections": {
+                        "items": {
+                            "$ref": "#/components/schemas/VectorCollectionStatResponse"
+                        },
+                        "type": "array",
+                        "title": "Collections"
+                    },
+                    "file_bytes": {
+                        "type": "integer",
+                        "title": "File Bytes",
+                        "default": 0
+                    },
+                    "error": {
+                        "anyOf": [
+                            {
+                                "type": "string"
+                            },
+                            {
+                                "type": "null"
+                            }
+                        ],
+                        "title": "Error"
+                    }
+                },
+                "type": "object",
+                "title": "VectorStoreStatResponse"
+            }
+        }
+    }
+}

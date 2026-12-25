@@ -1,0 +1,11 @@
+oce-go
+Copyright 2026 oce-go contributors
+
+Derived from OpenContextEngine (OCE), Copyright 2026 OpenContextEngine Contributors.
+https://github.com/oce-ai/oce/tree/764c0a7abf8cf321a3ed73b1c0a40a2d99a8a9ea
+Licensed under Apache License 2.0.
+
+Changes include a Go implementation, single-user service deployment, PocketBase
+and SQLite persistence, Zvec indexes, optional Redis, and offline reindexing.
+The API reference in testdata/upstream was generated from the source above.
+This project is independently maintained. No oce-admin application is bundled.
