@@ -34,7 +34,7 @@ CREATE TABLE blob_chunks (
 CREATE INDEX file_chunks ON blob_chunks(gen,file_id,start);
 CREATE INDEX chunk_references ON blob_chunks(hash);
 CREATE TABLE symbol_occurrences (
-    gen TEXT NOT NULL, symbol TEXT NOT NULL, chunk_id TEXT NOT NULL,
+    gen TEXT NOT NULL, symbol TEXT NOT NULL, endpoint INTEGER NOT NULL, chunk_id TEXT NOT NULL,
     file_id INTEGER NOT NULL, PRIMARY KEY(gen,symbol,chunk_id),
     FOREIGN KEY(gen,chunk_id) REFERENCES blob_chunks(gen,id) ON DELETE CASCADE
 ) WITHOUT ROWID;

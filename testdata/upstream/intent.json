@@ -1,0 +1,1970 @@
+[
+  {
+    "query": "\n",
+    "intent": "F",
+    "symbols": [],
+    "parts": [
+      "\n"
+    ]
+  },
+  {
+    "query": " ",
+    "intent": "F",
+    "symbols": [],
+    "parts": [
+      " "
+    ]
+  },
+  {
+    "query": "   ",
+    "intent": "F",
+    "symbols": [],
+    "parts": [
+      "   "
+    ]
+  },
+  {
+    "query": " -> ",
+    "intent": "F",
+    "symbols": [],
+    "parts": [
+      " -> "
+    ]
+  },
+  {
+    "query": " defined?",
+    "intent": "F",
+    "symbols": [],
+    "parts": [
+      " defined?"
+    ]
+  },
+  {
+    "query": " 的 gold 应为 ",
+    "intent": "F",
+    "symbols": [],
+    "parts": [
+      " 的 gold 应为 "
+    ]
+  },
+  {
+    "query": "'show' 含子串 'how'，但按词边界不应触发功能标记，仍应判为 PATH",
+    "intent": "S",
+    "symbols": [
+      "PATH"
+    ],
+    "parts": [
+      "'show' 含子串 'how'，但按词边界不应触发功能标记，仍应判为 PATH"
+    ]
+  },
+  {
+    "query": "/",
+    "intent": "F",
+    "symbols": [],
+    "parts": [
+      "/"
+    ]
+  },
+  {
+    "query": ": ",
+    "intent": "F",
+    "symbols": [],
+    "parts": [
+      ": "
+    ]
+  },
+  {
+    "query": "?!",
+    "intent": "F",
+    "symbols": [],
+    "parts": [
+      "?!"
+    ]
+  },
+  {
+    "query": "Cargo 依赖配置文件在哪里？",
+    "intent": "P",
+    "symbols": [],
+    "parts": [
+      "Cargo 依赖配置文件在哪里？"
+    ]
+  },
+  {
+    "query": "Cargo.toml 在哪里？",
+    "intent": "P",
+    "symbols": [],
+    "parts": [
+      "Cargo.toml 在哪里？"
+    ]
+  },
+  {
+    "query": "Explain retry behavior",
+    "intent": "F",
+    "symbols": [],
+    "parts": [
+      "Explain retry behavior"
+    ]
+  },
+  {
+    "query": "Explain src/oce/main.py and its startup lifecycle",
+    "intent": "P",
+    "symbols": [],
+    "parts": [
+      "Explain src/oce/main.py and its startup lifecycle"
+    ]
+  },
+  {
+    "query": "Explain the Data structure here",
+    "intent": "F",
+    "symbols": [],
+    "parts": [
+      "Explain the Data structure here"
+    ]
+  },
+  {
+    "query": "Explain the retry behavior",
+    "intent": "F",
+    "symbols": [],
+    "parts": [
+      "Explain the retry behavior"
+    ]
+  },
+  {
+    "query": "Find all callers of `save_order`",
+    "intent": "U",
+    "symbols": [
+      "save_order"
+    ],
+    "parts": [
+      "Find all callers of `save_order`"
+    ]
+  },
+  {
+    "query": "Find config.json",
+    "intent": "P",
+    "symbols": [],
+    "parts": [
+      "Find config.json"
+    ]
+  },
+  {
+    "query": "Find config.json\nExplain retry behavior",
+    "intent": "M",
+    "symbols": [],
+    "parts": [
+      "Find config.json",
+      "Explain retry behavior"
+    ]
+  },
+  {
+    "query": "Find config.json and trace `foo_bar` and what does it call next?",
+    "intent": "M",
+    "symbols": [
+      "foo_bar"
+    ],
+    "parts": [
+      "Find config.json",
+      "trace `foo_bar` and what does it call next"
+    ]
+  },
+  {
+    "query": "Find request authentication",
+    "intent": "F",
+    "symbols": [],
+    "parts": [
+      "Find request authentication"
+    ]
+  },
+  {
+    "query": "Find request authentication. Trace credential reload. Explain error mapping.",
+    "intent": "F",
+    "symbols": [],
+    "parts": [
+      "Find request authentication. Trace credential reload. Explain error mapping."
+    ]
+  },
+  {
+    "query": "How do I call `build_index` and what does it return?",
+    "intent": "R",
+    "symbols": [
+      "build_index"
+    ],
+    "parts": [
+      "How do I call `build_index` and what does it return?"
+    ]
+  },
+  {
+    "query": "How do I call `foo_bar` and what does it return",
+    "intent": "R",
+    "symbols": [
+      "foo_bar"
+    ],
+    "parts": [
+      "How do I call `foo_bar` and what does it return"
+    ]
+  },
+  {
+    "query": "How do I call `foo_bar` and what does it return, and locate config.json?",
+    "intent": "M",
+    "symbols": [
+      "foo_bar"
+    ],
+    "parts": [
+      "How do I call `foo_bar` and what does it return",
+      "locate config.json"
+    ]
+  },
+  {
+    "query": "How do I call `foo_bar` and what does it return?",
+    "intent": "R",
+    "symbols": [
+      "foo_bar"
+    ],
+    "parts": [
+      "How do I call `foo_bar` and what does it return?"
+    ]
+  },
+  {
+    "query": "How do I call it and what does it return",
+    "intent": "F",
+    "symbols": [],
+    "parts": [
+      "How do I call it and what does it return"
+    ]
+  },
+  {
+    "query": "How should callers invoke `questions_from_json`?",
+    "intent": "R",
+    "symbols": [
+      "questions_from_json"
+    ],
+    "parts": [
+      "How should callers invoke `questions_from_json`?"
+    ]
+  },
+  {
+    "query": "In which files is `get_strategy` used?",
+    "intent": "U",
+    "symbols": [
+      "get_strategy"
+    ],
+    "parts": [
+      "In which files is `get_strategy` used?"
+    ]
+  },
+  {
+    "query": "MCP 服务器配置的管理逻辑在哪里？",
+    "intent": "F",
+    "symbols": [],
+    "parts": [
+      "MCP 服务器配置的管理逻辑在哪里？"
+    ]
+  },
+  {
+    "query": "MyClass的定义在哪里？",
+    "intent": "S",
+    "symbols": [
+      "MyClass"
+    ],
+    "parts": [
+      "MyClass的定义在哪里？"
+    ]
+  },
+  {
+    "query": "Node.js 的 package.json 在哪里？",
+    "intent": "P",
+    "symbols": [],
+    "parts": [
+      "Node.js 的 package.json 在哪里？"
+    ]
+  },
+  {
+    "query": "Provider 的前后端类型定义在哪里？",
+    "intent": "S",
+    "symbols": [
+      "Provider"
+    ],
+    "parts": [
+      "Provider 的前后端类型定义在哪里？"
+    ]
+  },
+  {
+    "query": "Provider 的增删改查操作在哪里实现？",
+    "intent": "F",
+    "symbols": [],
+    "parts": [
+      "Provider 的增删改查操作在哪里实现？"
+    ]
+  },
+  {
+    "query": "Q33 回归：符号+扩展名应判为SYMBOL，不能误判为PATH",
+    "intent": "S",
+    "symbols": [
+      "SYMBOL",
+      "PATH"
+    ],
+    "parts": [
+      "Q33 回归：符号+扩展名应判为SYMBOL，不能误判为PATH"
+    ]
+  },
+  {
+    "query": "README.zh-CN.md 的内容",
+    "intent": "P",
+    "symbols": [],
+    "parts": [
+      "README.zh-CN.md 的内容"
+    ]
+  },
+  {
+    "query": "Session 使用统计的计算逻辑在哪里？",
+    "intent": "F",
+    "symbols": [],
+    "parts": [
+      "Session 使用统计的计算逻辑在哪里？"
+    ]
+  },
+  {
+    "query": "Tauri 的主窗口配置在哪里？",
+    "intent": "P",
+    "symbols": [],
+    "parts": [
+      "Tauri 的主窗口配置在哪里？"
+    ]
+  },
+  {
+    "query": "Trace `foo_bar` and what does it call next",
+    "intent": "C",
+    "symbols": [
+      "foo_bar"
+    ],
+    "parts": [
+      "Trace `foo_bar` and what does it call next"
+    ]
+  },
+  {
+    "query": "Trace `foo_bar` and what does it call next and locate config.json?",
+    "intent": "M",
+    "symbols": [
+      "foo_bar"
+    ],
+    "parts": [
+      "Trace `foo_bar` and what does it call next",
+      "locate config.json"
+    ]
+  },
+  {
+    "query": "Trace `foo_bar` and what does it call next?",
+    "intent": "C",
+    "symbols": [
+      "foo_bar"
+    ],
+    "parts": [
+      "Trace `foo_bar` and what does it call next?"
+    ]
+  },
+  {
+    "query": "Trace `save_order` through validation, repository, and database.",
+    "intent": "C",
+    "symbols": [
+      "save_order"
+    ],
+    "parts": [
+      "Trace `save_order` through validation, repository, and database."
+    ]
+  },
+  {
+    "query": "Trace credential reload",
+    "intent": "F",
+    "symbols": [],
+    "parts": [
+      "Trace credential reload"
+    ]
+  },
+  {
+    "query": "TypeScript 的配置文件在哪里？",
+    "intent": "P",
+    "symbols": [],
+    "parts": [
+      "TypeScript 的配置文件在哪里？"
+    ]
+  },
+  {
+    "query": "WebDAV 自动同步的调度逻辑在哪里？",
+    "intent": "O",
+    "symbols": [],
+    "parts": [
+      "WebDAV 自动同步的调度逻辑在哪里？"
+    ]
+  },
+  {
+    "query": "When `save_order` is triggered, what does it call next?",
+    "intent": "C",
+    "symbols": [
+      "save_order"
+    ],
+    "parts": [
+      "When `save_order` is triggered, what does it call next?"
+    ]
+  },
+  {
+    "query": "Where is ",
+    "intent": "F",
+    "symbols": [],
+    "parts": [
+      "Where is "
+    ]
+  },
+  {
+    "query": "Where is 1MyClass defined?",
+    "intent": "F",
+    "symbols": [],
+    "parts": [
+      "Where is 1MyClass defined?"
+    ]
+  },
+  {
+    "query": "Where is 1parse_config defined?",
+    "intent": "F",
+    "symbols": [],
+    "parts": [
+      "Where is 1parse_config defined?"
+    ]
+  },
+  {
+    "query": "Where is `foo_bar` defined",
+    "intent": "S",
+    "symbols": [
+      "foo_bar"
+    ],
+    "parts": [
+      "Where is `foo_bar` defined"
+    ]
+  },
+  {
+    "query": "Where is `foo_bar` defined and how do I call it and what does it return?",
+    "intent": "M",
+    "symbols": [
+      "foo_bar"
+    ],
+    "parts": [
+      "Where is `foo_bar` defined",
+      "how do I call it and what does it return"
+    ]
+  },
+  {
+    "query": "Where is `foo_bar` defined and what does it call next?",
+    "intent": "M",
+    "symbols": [
+      "foo_bar"
+    ],
+    "parts": [
+      "Where is `foo_bar` defined",
+      "what does it call next"
+    ]
+  },
+  {
+    "query": "Where is `foo_bar` defined and what does it return?",
+    "intent": "M",
+    "symbols": [
+      "foo_bar"
+    ],
+    "parts": [
+      "Where is `foo_bar` defined",
+      "what does it return"
+    ]
+  },
+  {
+    "query": "Where is `foo_bar` defined?",
+    "intent": "S",
+    "symbols": [
+      "foo_bar"
+    ],
+    "parts": [
+      "Where is `foo_bar` defined?"
+    ]
+  },
+  {
+    "query": "Where is `foo_bar` defined? How do I call it and what does it return?",
+    "intent": "M",
+    "symbols": [
+      "foo_bar"
+    ],
+    "parts": [
+      "Where is `foo_bar` defined",
+      "How do I call it and what does it return"
+    ]
+  },
+  {
+    "query": "Where is `foo_bar` defined? Where is config.json?",
+    "intent": "M",
+    "symbols": [
+      "foo_bar"
+    ],
+    "parts": [
+      "Where is `foo_bar` defined",
+      "Where is config.json"
+    ]
+  },
+  {
+    "query": "Where is authentication implemented?",
+    "intent": "F",
+    "symbols": [],
+    "parts": [
+      "Where is authentication implemented?"
+    ]
+  },
+  {
+    "query": "Where is config.json",
+    "intent": "P",
+    "symbols": [],
+    "parts": [
+      "Where is config.json"
+    ]
+  },
+  {
+    "query": "Where is the Provider type defined?",
+    "intent": "S",
+    "symbols": [
+      "Provider"
+    ],
+    "parts": [
+      "Where is the Provider type defined?"
+    ]
+  },
+  {
+    "query": "Which file defines `build_chunker`?",
+    "intent": "S",
+    "symbols": [
+      "build_chunker"
+    ],
+    "parts": [
+      "Which file defines `build_chunker`?"
+    ]
+  },
+  {
+    "query": "^class QueryIntent\\b",
+    "intent": "P",
+    "symbols": [],
+    "parts": [
+      "^class QueryIntent\\b"
+    ]
+  },
+  {
+    "query": "_HARD_TO_LLM",
+    "intent": "F",
+    "symbols": [],
+    "parts": [
+      "_HARD_TO_LLM"
+    ]
+  },
+  {
+    "query": "__pycache__",
+    "intent": "F",
+    "symbols": [],
+    "parts": [
+      "__pycache__"
+    ]
+  },
+  {
+    "query": "`SearchStore.search` 的调用点都有哪些？",
+    "intent": "U",
+    "symbols": [
+      "SearchStore.search"
+    ],
+    "parts": [
+      "`SearchStore.search` 的调用点都有哪些？"
+    ]
+  },
+  {
+    "query": "``how do I call X`` 问的是契约 -> REFERENCE。",
+    "intent": "C",
+    "symbols": [],
+    "parts": [
+      "``how do I call X`` 问的是契约 -> REFERENCE。"
+    ]
+  },
+  {
+    "query": "``how is X used in ...`` 问的是使用位置 -> USAGE。",
+    "intent": "C",
+    "symbols": [
+      "USAGE"
+    ],
+    "parts": [
+      "``how is X used in ...`` 问的是使用位置 -> USAGE。"
+    ]
+  },
+  {
+    "query": "``invoke_handler`` 里的 invoke 不应触发 flow/reference 信号。",
+    "intent": "S",
+    "symbols": [
+      "invoke_handler"
+    ],
+    "parts": [
+      "``invoke_handler`` 里的 invoke 不应触发 flow/reference 信号。"
+    ]
+  },
+  {
+    "query": "`add_provider` 函数在哪个 Rust 文件定义？",
+    "intent": "S",
+    "symbols": [
+      "add_provider"
+    ],
+    "parts": [
+      "`add_provider` 函数在哪个 Rust 文件定义？"
+    ]
+  },
+  {
+    "query": "`add_provider` 函数在哪里定义？",
+    "intent": "S",
+    "symbols": [
+      "add_provider"
+    ],
+    "parts": [
+      "`add_provider` 函数在哪里定义？"
+    ]
+  },
+  {
+    "query": "`add_provider` 的参数和返回值是什么？",
+    "intent": "R",
+    "symbols": [
+      "add_provider"
+    ],
+    "parts": [
+      "`add_provider` 的参数和返回值是什么？"
+    ]
+  },
+  {
+    "query": "`auth_poll_for_account` 如何被前端使用？",
+    "intent": "U",
+    "symbols": [
+      "auth_poll_for_account"
+    ],
+    "parts": [
+      "`auth_poll_for_account` 如何被前端使用？"
+    ]
+  },
+  {
+    "query": "`auth_start_login` 函数在哪里定义？",
+    "intent": "S",
+    "symbols": [
+      "auth_start_login"
+    ],
+    "parts": [
+      "`auth_start_login` 函数在哪里定义？"
+    ]
+  },
+  {
+    "query": "`auth_start_login` 的完整调用链：前端 → Tauri → Rust",
+    "intent": "C",
+    "symbols": [
+      "auth_start_login"
+    ],
+    "parts": [
+      "`auth_start_login` 的完整调用链：前端 → Tauri → Rust"
+    ]
+  },
+  {
+    "query": "`build_index` 的参数和返回值是什么？",
+    "intent": "R",
+    "symbols": [
+      "build_index"
+    ],
+    "parts": [
+      "`build_index` 的参数和返回值是什么？"
+    ]
+  },
+  {
+    "query": "`copilot_get_models` 的实现文件是？",
+    "intent": "S",
+    "symbols": [
+      "copilot_get_models"
+    ],
+    "parts": [
+      "`copilot_get_models` 的实现文件是？"
+    ]
+  },
+  {
+    "query": "`copilot_get_models` 的调用路径是什么？",
+    "intent": "C",
+    "symbols": [
+      "copilot_get_models"
+    ],
+    "parts": [
+      "`copilot_get_models` 的调用路径是什么？"
+    ]
+  },
+  {
+    "query": "`enable_prompt` 的调用链？",
+    "intent": "C",
+    "symbols": [
+      "enable_prompt"
+    ],
+    "parts": [
+      "`enable_prompt` 的调用链？"
+    ]
+  },
+  {
+    "query": "`feature-028` 的实现",
+    "intent": "F",
+    "symbols": [],
+    "parts": [
+      "`feature-028` 的实现"
+    ]
+  },
+  {
+    "query": "`foo_bar` 在哪里定义？",
+    "intent": "S",
+    "symbols": [
+      "foo_bar"
+    ],
+    "parts": [
+      "`foo_bar` 在哪里定义？"
+    ]
+  },
+  {
+    "query": "`foo_bar`怎么调用和它的返回值是什么？",
+    "intent": "R",
+    "symbols": [
+      "foo_bar"
+    ],
+    "parts": [
+      "`foo_bar`怎么调用和它的返回值是什么？"
+    ]
+  },
+  {
+    "query": "`get_providers` 函数的实现位置？",
+    "intent": "S",
+    "symbols": [
+      "get_providers"
+    ],
+    "parts": [
+      "`get_providers` 函数的实现位置？"
+    ]
+  },
+  {
+    "query": "`get_providers` 在前端如何使用？",
+    "intent": "R",
+    "symbols": [
+      "get_providers"
+    ],
+    "parts": [
+      "`get_providers` 在前端如何使用？"
+    ]
+  },
+  {
+    "query": "`invoke_handler`",
+    "intent": "S",
+    "symbols": [
+      "invoke_handler"
+    ],
+    "parts": [
+      "`invoke_handler`"
+    ]
+  },
+  {
+    "query": "`invoke_handler` 在 lib.rs 中注册了哪些命令？",
+    "intent": "S",
+    "symbols": [
+      "invoke_handler"
+    ],
+    "parts": [
+      "`invoke_handler` 在 lib.rs 中注册了哪些命令？"
+    ]
+  },
+  {
+    "query": "`parse_config` 在哪里定义？",
+    "intent": "S",
+    "symbols": [
+      "parse_config"
+    ],
+    "parts": [
+      "`parse_config` 在哪里定义？"
+    ]
+  },
+  {
+    "query": "`parse_config` 怎么调用，参数是什么？",
+    "intent": "R",
+    "symbols": [
+      "parse_config"
+    ],
+    "parts": [
+      "`parse_config` 怎么调用，参数是什么？"
+    ]
+  },
+  {
+    "query": "`src/oce/main.py`",
+    "intent": "P",
+    "symbols": [],
+    "parts": [
+      "`src/oce/main.py`"
+    ]
+  },
+  {
+    "query": "`tauri::command` 宏在哪些文件中使用？",
+    "intent": "U",
+    "symbols": [
+      "tauri::command"
+    ],
+    "parts": [
+      "`tauri::command` 宏在哪些文件中使用？"
+    ]
+  },
+  {
+    "query": "bare_symbol_default",
+    "intent": "S",
+    "symbols": [
+      "bare_symbol_default"
+    ],
+    "parts": [
+      "bare_symbol_default"
+    ]
+  },
+  {
+    "query": "build_index",
+    "intent": "S",
+    "symbols": [
+      "build_index"
+    ],
+    "parts": [
+      "build_index"
+    ]
+  },
+  {
+    "query": "config.json 在哪里？",
+    "intent": "P",
+    "symbols": [],
+    "parts": [
+      "config.json 在哪里？"
+    ]
+  },
+  {
+    "query": "conservative_default",
+    "intent": "S",
+    "symbols": [
+      "conservative_default"
+    ],
+    "parts": [
+      "conservative_default"
+    ]
+  },
+  {
+    "query": "conservative_rule",
+    "intent": "S",
+    "symbols": [
+      "conservative_rule"
+    ],
+    "parts": [
+      "conservative_rule"
+    ]
+  },
+  {
+    "query": "copilot_get_models",
+    "intent": "S",
+    "symbols": [
+      "copilot_get_models"
+    ],
+    "parts": [
+      "copilot_get_models"
+    ]
+  },
+  {
+    "query": "empty_query",
+    "intent": "S",
+    "symbols": [
+      "empty_query"
+    ],
+    "parts": [
+      "empty_query"
+    ]
+  },
+  {
+    "query": "foo_bar",
+    "intent": "S",
+    "symbols": [
+      "foo_bar"
+    ],
+    "parts": [
+      "foo_bar"
+    ]
+  },
+  {
+    "query": "has_api_usage_marker",
+    "intent": "S",
+    "symbols": [
+      "has_api_usage_marker"
+    ],
+    "parts": [
+      "has_api_usage_marker"
+    ]
+  },
+  {
+    "query": "has_concrete_symbol",
+    "intent": "S",
+    "symbols": [
+      "has_concrete_symbol"
+    ],
+    "parts": [
+      "has_concrete_symbol"
+    ]
+  },
+  {
+    "query": "has_definition",
+    "intent": "S",
+    "symbols": [
+      "has_definition"
+    ],
+    "parts": [
+      "has_definition"
+    ]
+  },
+  {
+    "query": "has_definition_marker",
+    "intent": "S",
+    "symbols": [
+      "has_definition_marker"
+    ],
+    "parts": [
+      "has_definition_marker"
+    ]
+  },
+  {
+    "query": "has_extension",
+    "intent": "S",
+    "symbols": [
+      "has_extension"
+    ],
+    "parts": [
+      "has_extension"
+    ]
+  },
+  {
+    "query": "has_feature",
+    "intent": "S",
+    "symbols": [
+      "has_feature"
+    ],
+    "parts": [
+      "has_feature"
+    ]
+  },
+  {
+    "query": "has_flow",
+    "intent": "S",
+    "symbols": [
+      "has_flow"
+    ],
+    "parts": [
+      "has_flow"
+    ]
+  },
+  {
+    "query": "has_flow_delimiter",
+    "intent": "S",
+    "symbols": [
+      "has_flow_delimiter"
+    ],
+    "parts": [
+      "has_flow_delimiter"
+    ]
+  },
+  {
+    "query": "has_implementation_marker",
+    "intent": "S",
+    "symbols": [
+      "has_implementation_marker"
+    ],
+    "parts": [
+      "has_implementation_marker"
+    ]
+  },
+  {
+    "query": "has_independent_clauses",
+    "intent": "S",
+    "symbols": [
+      "has_independent_clauses"
+    ],
+    "parts": [
+      "has_independent_clauses"
+    ]
+  },
+  {
+    "query": "has_overview",
+    "intent": "S",
+    "symbols": [
+      "has_overview"
+    ],
+    "parts": [
+      "has_overview"
+    ]
+  },
+  {
+    "query": "has_overview_marker",
+    "intent": "S",
+    "symbols": [
+      "has_overview_marker"
+    ],
+    "parts": [
+      "has_overview_marker"
+    ]
+  },
+  {
+    "query": "has_path",
+    "intent": "S",
+    "symbols": [
+      "has_path"
+    ],
+    "parts": [
+      "has_path"
+    ]
+  },
+  {
+    "query": "has_reference",
+    "intent": "S",
+    "symbols": [
+      "has_reference"
+    ],
+    "parts": [
+      "has_reference"
+    ]
+  },
+  {
+    "query": "has_reference_marker",
+    "intent": "S",
+    "symbols": [
+      "has_reference_marker"
+    ],
+    "parts": [
+      "has_reference_marker"
+    ]
+  },
+  {
+    "query": "has_symbol",
+    "intent": "S",
+    "symbols": [
+      "has_symbol"
+    ],
+    "parts": [
+      "has_symbol"
+    ]
+  },
+  {
+    "query": "has_usage",
+    "intent": "S",
+    "symbols": [
+      "has_usage"
+    ],
+    "parts": [
+      "has_usage"
+    ]
+  },
+  {
+    "query": "how do I call `get_providers`?",
+    "intent": "R",
+    "symbols": [
+      "get_providers"
+    ],
+    "parts": [
+      "how do I call `get_providers`?"
+    ]
+  },
+  {
+    "query": "how do I call it and what does it return",
+    "intent": "F",
+    "symbols": [],
+    "parts": [
+      "how do I call it and what does it return"
+    ]
+  },
+  {
+    "query": "how is `add_provider` called from the frontend?",
+    "intent": "C",
+    "symbols": [
+      "add_provider"
+    ],
+    "parts": [
+      "how is `add_provider` called from the frontend?"
+    ]
+  },
+  {
+    "query": "how is `get_providers` used in the frontend?",
+    "intent": "U",
+    "symbols": [
+      "get_providers"
+    ],
+    "parts": [
+      "how is `get_providers` used in the frontend?"
+    ]
+  },
+  {
+    "query": "i18n 的中文翻译文件在哪里？",
+    "intent": "P",
+    "symbols": [],
+    "parts": [
+      "i18n 的中文翻译文件在哪里？"
+    ]
+  },
+  {
+    "query": "identifier_count",
+    "intent": "S",
+    "symbols": [
+      "identifier_count"
+    ],
+    "parts": [
+      "identifier_count"
+    ]
+  },
+  {
+    "query": "independent_clauses",
+    "intent": "S",
+    "symbols": [
+      "independent_clauses"
+    ],
+    "parts": [
+      "independent_clauses"
+    ]
+  },
+  {
+    "query": "legacy_static_reference_as_symbol",
+    "intent": "S",
+    "symbols": [
+      "legacy_static_reference_as_symbol"
+    ],
+    "parts": [
+      "legacy_static_reference_as_symbol"
+    ]
+  },
+  {
+    "query": "locate config.json",
+    "intent": "P",
+    "symbols": [],
+    "parts": [
+      "locate config.json"
+    ]
+  },
+  {
+    "query": "neural_first",
+    "intent": "S",
+    "symbols": [
+      "neural_first"
+    ],
+    "parts": [
+      "neural_first"
+    ]
+  },
+  {
+    "query": "oce-laya|hybrid_intent|hybrid_predictor|\\blaya\\b",
+    "intent": "S",
+    "symbols": [
+      "hybrid_intent",
+      "hybrid_predictor"
+    ],
+    "parts": [
+      "oce-laya|hybrid_intent|hybrid_predictor|\\blaya\\b"
+    ]
+  },
+  {
+    "query": "oce.domain.services.intent_resolver",
+    "intent": "S",
+    "symbols": [
+      "oce.domain.services.intent_resolver",
+      "intent_resolver"
+    ],
+    "parts": [
+      "oce.domain.services.intent_resolver"
+    ]
+  },
+  {
+    "query": "package.json 里有什么？",
+    "intent": "P",
+    "symbols": [],
+    "parts": [
+      "package.json 里有什么？"
+    ]
+  },
+  {
+    "query": "parse()的参数是什么？",
+    "intent": "R",
+    "symbols": [
+      "parse"
+    ],
+    "parts": [
+      "parse()的参数是什么？"
+    ]
+  },
+  {
+    "query": "parse_config",
+    "intent": "S",
+    "symbols": [
+      "parse_config"
+    ],
+    "parts": [
+      "parse_config"
+    ]
+  },
+  {
+    "query": "parse_config的定义在哪里？",
+    "intent": "S",
+    "symbols": [
+      "parse_config"
+    ],
+    "parts": [
+      "parse_config的定义在哪里？"
+    ]
+  },
+  {
+    "query": "query,expected_parts",
+    "intent": "S",
+    "symbols": [
+      "expected_parts"
+    ],
+    "parts": [
+      "query,expected_parts"
+    ]
+  },
+  {
+    "query": "reason 必须唯一，否则报告无法归因",
+    "intent": "F",
+    "symbols": [],
+    "parts": [
+      "reason 必须唯一，否则报告无法归因"
+    ]
+  },
+  {
+    "query": "rule_first",
+    "intent": "S",
+    "symbols": [
+      "rule_first"
+    ],
+    "parts": [
+      "rule_first"
+    ]
+  },
+  {
+    "query": "rule_hard",
+    "intent": "S",
+    "symbols": [
+      "rule_hard"
+    ],
+    "parts": [
+      "rule_hard"
+    ]
+  },
+  {
+    "query": "should_use_path_index 应基于意图分类",
+    "intent": "S",
+    "symbols": [
+      "should_use_path_index"
+    ],
+    "parts": [
+      "should_use_path_index 应基于意图分类"
+    ]
+  },
+  {
+    "query": "show me where the config file is",
+    "intent": "P",
+    "symbols": [],
+    "parts": [
+      "show me where the config file is"
+    ]
+  },
+  {
+    "query": "src/ 下只允许存在一个意图枚举定义。",
+    "intent": "F",
+    "symbols": [],
+    "parts": [
+      "src/ 下只允许存在一个意图枚举定义。"
+    ]
+  },
+  {
+    "query": "src/module_008.yaml 在哪里？",
+    "intent": "P",
+    "symbols": [],
+    "parts": [
+      "src/module_008.yaml 在哪里？"
+    ]
+  },
+  {
+    "query": "src/oce/domain/services/intent/taxonomy.py",
+    "intent": "P",
+    "symbols": [],
+    "parts": [
+      "src/oce/domain/services/intent/taxonomy.py"
+    ]
+  },
+  {
+    "query": "symbol_api_contract",
+    "intent": "S",
+    "symbols": [
+      "symbol_api_contract"
+    ],
+    "parts": [
+      "symbol_api_contract"
+    ]
+  },
+  {
+    "query": "symbol_call_chain",
+    "intent": "S",
+    "symbols": [
+      "symbol_call_chain"
+    ],
+    "parts": [
+      "symbol_call_chain"
+    ]
+  },
+  {
+    "query": "symbol_definition",
+    "intent": "S",
+    "symbols": [
+      "symbol_definition"
+    ],
+    "parts": [
+      "symbol_definition"
+    ]
+  },
+  {
+    "query": "symbol_tokens",
+    "intent": "S",
+    "symbols": [
+      "symbol_tokens"
+    ],
+    "parts": [
+      "symbol_tokens"
+    ]
+  },
+  {
+    "query": "symbol_usage_sites",
+    "intent": "S",
+    "symbols": [
+      "symbol_usage_sites"
+    ],
+    "parts": [
+      "symbol_usage_sites"
+    ]
+  },
+  {
+    "query": "the state management architecture of the app",
+    "intent": "O",
+    "symbols": [],
+    "parts": [
+      "the state management architecture of the app"
+    ]
+  },
+  {
+    "query": "trace `foo_bar` and what does it call next",
+    "intent": "C",
+    "symbols": [
+      "foo_bar"
+    ],
+    "parts": [
+      "trace `foo_bar` and what does it call next"
+    ]
+  },
+  {
+    "query": "trace the call chain from the CLI entry to the index writer",
+    "intent": "C",
+    "symbols": [],
+    "parts": [
+      "trace the call chain from the CLI entry to the index writer"
+    ]
+  },
+  {
+    "query": "what does it call next",
+    "intent": "C",
+    "symbols": [],
+    "parts": [
+      "what does it call next"
+    ]
+  },
+  {
+    "query": "what does it return",
+    "intent": "F",
+    "symbols": [],
+    "parts": [
+      "what does it return"
+    ]
+  },
+  {
+    "query": "where is the retry logic implemented?",
+    "intent": "F",
+    "symbols": [],
+    "parts": [
+      "where is the retry logic implemented?"
+    ]
+  },
+  {
+    "query": "where is the tsconfig.json file?",
+    "intent": "P",
+    "symbols": [],
+    "parts": [
+      "where is the tsconfig.json file?"
+    ]
+  },
+  {
+    "query": "「架构和事件处理」是一个目标，不是两个。",
+    "intent": "O",
+    "symbols": [],
+    "parts": [
+      "「架构和事件处理」是一个目标，不是两个。"
+    ]
+  },
+  {
+    "query": "不得同时存在同义异名的信号字段。\n\n    断言对象是数据类真实声明的字段，而不是文件里的任意文本；说明性文字提到\n    旧字段名是允许的。\n    ",
+    "intent": "M",
+    "symbols": [],
+    "parts": [
+      "不得同时存在同义异名的信号字段",
+      "断言对象是数据类真实声明的字段，而不是文件里的任意文本",
+      "说明性文字提到",
+      "旧字段名是允许的"
+    ]
+  },
+  {
+    "query": "两条入口不一致: ",
+    "intent": "F",
+    "symbols": [],
+    "parts": [
+      "两条入口不一致: "
+    ]
+  },
+  {
+    "query": "主配置文件 config.json 在哪里？",
+    "intent": "P",
+    "symbols": [],
+    "parts": [
+      "主配置文件 config.json 在哪里？"
+    ]
+  },
+  {
+    "query": "仍存在对 oce-laya 的代码级引用:\n",
+    "intent": "F",
+    "symbols": [],
+    "parts": [
+      "仍存在对 oce-laya 的代码级引用:\n"
+    ]
+  },
+  {
+    "query": "从 `api_search` 到 rerank 的完整 flow",
+    "intent": "C",
+    "symbols": [
+      "api_search"
+    ],
+    "parts": [
+      "从 `api_search` 到 rerank 的完整 flow"
+    ]
+  },
+  {
+    "query": "保留的兼容入口必须与意图判定同源。",
+    "intent": "F",
+    "symbols": [],
+    "parts": [
+      "保留的兼容入口必须与意图判定同源。"
+    ]
+  },
+  {
+    "query": "先看 `parse_config` 再看 `build_index`",
+    "intent": "S",
+    "symbols": [
+      "parse_config",
+      "build_index"
+    ],
+    "parts": [
+      "先看 `parse_config` 再看 `build_index`"
+    ]
+  },
+  {
+    "query": "判定不稳定: ",
+    "intent": "F",
+    "symbols": [],
+    "parts": [
+      "判定不稳定: "
+    ]
+  },
+  {
+    "query": "判定源缺席时，异步判定器必须与纯规则入口逐条一致。",
+    "intent": "F",
+    "symbols": [],
+    "parts": [
+      "判定源缺席时，异步判定器必须与纯规则入口逐条一致。"
+    ]
+  },
+  {
+    "query": "判定表与信号提取的单元测试。\n\n重点在两件事：\n1. 优先级是可断言的数据（而非藏在缩进里）；\n2. 8 个标签各自的边界，特别是新增的 U 与 S / R 的区别。\n",
+    "intent": "M",
+    "symbols": [],
+    "parts": [
+      "判定表与信号提取的单元测试",
+      "重点在两件事：",
+      "1. 优先级是可断言的数据（而非藏在缩进里）",
+      "2. 8 个标签各自的边界，特别是新增的 U 与 S / R 的区别"
+    ]
+  },
+  {
+    "query": "前端如何调用后端的 `add_provider` 命令？",
+    "intent": "C",
+    "symbols": [
+      "add_provider"
+    ],
+    "parts": [
+      "前端如何调用后端的 `add_provider` 命令？"
+    ]
+  },
+  {
+    "query": "去掉注释与 docstring，保留其余代码（含普通字符串字面量）。",
+    "intent": "F",
+    "symbols": [],
+    "parts": [
+      "去掉注释与 docstring，保留其余代码（含普通字符串字面量）。"
+    ]
+  },
+  {
+    "query": "同一查询重复判定必须稳定（无隐藏状态）。",
+    "intent": "F",
+    "symbols": [],
+    "parts": [
+      "同一查询重复判定必须稳定（无隐藏状态）。"
+    ]
+  },
+  {
+    "query": "同一符号的三类问法必须落到三个不同标签。",
+    "intent": "F",
+    "symbols": [],
+    "parts": [
+      "同一符号的三类问法必须落到三个不同标签。"
+    ]
+  },
+  {
+    "query": "同义异名字段仍存在: ",
+    "intent": "F",
+    "symbols": [],
+    "parts": [
+      "同义异名字段仍存在: "
+    ]
+  },
+  {
+    "query": "同步兼容入口与纯规则入口必须完全一致。",
+    "intent": "F",
+    "symbols": [],
+    "parts": [
+      "同步兼容入口与纯规则入口必须完全一致。"
+    ]
+  },
+  {
+    "query": "哪些文件引用了 `parse_config`？",
+    "intent": "U",
+    "symbols": [
+      "parse_config"
+    ],
+    "parts": [
+      "哪些文件引用了 `parse_config`？"
+    ]
+  },
+  {
+    "query": "哪些文件引用了SearchStore.search？",
+    "intent": "U",
+    "symbols": [
+      "SearchStore.search",
+      "SearchStore"
+    ],
+    "parts": [
+      "哪些文件引用了SearchStore.search？"
+    ]
+  },
+  {
+    "query": "哪些文件引用了tauri::command？",
+    "intent": "U",
+    "symbols": [
+      "tauri::command"
+    ],
+    "parts": [
+      "哪些文件引用了tauri::command？"
+    ]
+  },
+  {
+    "query": "回归集未覆盖全部标签，缺少: {l.value for l in LABELS} - ",
+    "intent": "S",
+    "symbols": [
+      "l.value"
+    ],
+    "parts": [
+      "回归集未覆盖全部标签，缺少: {l.value for l in LABELS} - "
+    ]
+  },
+  {
+    "query": "回归集缺少分歧用例: ",
+    "intent": "F",
+    "symbols": [],
+    "parts": [
+      "回归集缺少分歧用例: "
+    ]
+  },
+  {
+    "query": "在 src/oce/domain 目录下哪个文件实现了分块逻辑？",
+    "intent": "F",
+    "symbols": [],
+    "parts": [
+      "在 src/oce/domain 目录下哪个文件实现了分块逻辑？"
+    ]
+  },
+  {
+    "query": "复合结构压过符号分支：两者同时为真时必须判 M。",
+    "intent": "F",
+    "symbols": [],
+    "parts": [
+      "复合结构压过符号分支：两者同时为真时必须判 M。"
+    ]
+  },
+  {
+    "query": "契约查询：问怎么调用/参数/返回值应判为 REFERENCE。",
+    "intent": "R",
+    "symbols": [
+      "REFERENCE"
+    ],
+    "parts": [
+      "契约查询：问怎么调用/参数/返回值应判为 REFERENCE。"
+    ]
+  },
+  {
+    "query": "契约点名要求覆盖的分歧用例，及其裁定标签。",
+    "intent": "F",
+    "symbols": [],
+    "parts": [
+      "契约点名要求覆盖的分歧用例，及其裁定标签。"
+    ]
+  },
+  {
+    "query": "如何实现自动重连功能？",
+    "intent": "F",
+    "symbols": [],
+    "parts": [
+      "如何实现自动重连功能？"
+    ]
+  },
+  {
+    "query": "如何调用 Tauri 的文件对话框？",
+    "intent": "F",
+    "symbols": [],
+    "parts": [
+      "如何调用 Tauri 的文件对话框？"
+    ]
+  },
+  {
+    "query": "已删除的兼容层与死代码不得残留在 src/。",
+    "intent": "F",
+    "symbols": [],
+    "parts": [
+      "已删除的兼容层与死代码不得残留在 src/。"
+    ]
+  },
+  {
+    "query": "应用初始化状态管理的实现在哪里？",
+    "intent": "O",
+    "symbols": [],
+    "parts": [
+      "应用初始化状态管理的实现在哪里？"
+    ]
+  },
+  {
+    "query": "引用点查询：问「在哪些文件/哪里用到」应判为 USAGE。\n\n        8 标签体系把它与 R（问契约：签名、参数、怎么调用）分开：前者要跨文件\n        铺开所有调用处，后者要权威的签名与示例。旧 7 类体系没有 U，这类查询\n        只能挤进 R。\n        ",
+    "intent": "M",
+    "symbols": [
+      "USAGE"
+    ],
+    "parts": [
+      "引用点查询：问「在哪些文件/哪里用到」应判为 USAGE",
+      "8 标签体系把它与 R（问契约：签名、参数、怎么调用）分开：前者要跨文件",
+      "铺开所有调用处，后者要权威的签名与示例。旧 7 类体系没有 U，这类查询",
+      "只能挤进 R"
+    ]
+  },
+  {
+    "query": "意图枚举定义应唯一，实际: ",
+    "intent": "F",
+    "symbols": [],
+    "parts": [
+      "意图枚举定义应唯一，实际: "
+    ]
+  },
+  {
+    "query": "找出 `parse_config` 的定义，并说明它的调用链路",
+    "intent": "M",
+    "symbols": [
+      "parse_config"
+    ],
+    "parts": [
+      "找出 `parse_config` 的定义",
+      "它的调用链路"
+    ]
+  },
+  {
+    "query": "找出`parse_config`的定义",
+    "intent": "S",
+    "symbols": [
+      "parse_config"
+    ],
+    "parts": [
+      "找出`parse_config`的定义"
+    ]
+  },
+  {
+    "query": "找出`parse_config`的定义；说明重试逻辑",
+    "intent": "M",
+    "symbols": [
+      "parse_config"
+    ],
+    "parts": [
+      "找出`parse_config`的定义",
+      "说明重试逻辑"
+    ]
+  },
+  {
+    "query": "无符号锚点 + 扩展名 + 路径关键词 -> PATH",
+    "intent": "C",
+    "symbols": [
+      "PATH"
+    ],
+    "parts": [
+      "无符号锚点 + 扩展名 + 路径关键词 -> PATH"
+    ]
+  },
+  {
+    "query": "日志配置 yaml 文件在哪里？",
+    "intent": "P",
+    "symbols": [],
+    "parts": [
+      "日志配置 yaml 文件在哪里？"
+    ]
+  },
+  {
+    "query": "未被任何规则产出的标签: ",
+    "intent": "F",
+    "symbols": [],
+    "parts": [
+      "未被任何规则产出的标签: "
+    ]
+  },
+  {
+    "query": "末条规则必须恒真，保证 match 总有返回。",
+    "intent": "F",
+    "symbols": [],
+    "parts": [
+      "末条规则必须恒真，保证 match 总有返回。"
+    ]
+  },
+  {
+    "query": "架构和事件处理是怎么设计的？",
+    "intent": "O",
+    "symbols": [],
+    "parts": [
+      "架构和事件处理是怎么设计的？"
+    ]
+  },
+  {
+    "query": "查询分类器测试 - 验证意图判定优先级",
+    "intent": "F",
+    "symbols": [],
+    "parts": [
+      "查询分类器测试 - 验证意图判定优先级"
+    ]
+  },
+  {
+    "query": "检测判定与拆分行为必须一致。",
+    "intent": "F",
+    "symbols": [],
+    "parts": [
+      "检测判定与拆分行为必须一致。"
+    ]
+  },
+  {
+    "query": "检索结果的缓存一致性机制是怎么设计的？",
+    "intent": "O",
+    "symbols": [],
+    "parts": [
+      "检索结果的缓存一致性机制是怎么设计的？"
+    ]
+  },
+  {
+    "query": "残留的已删除符号: ",
+    "intent": "F",
+    "symbols": [],
+    "parts": [
+      "残留的已删除符号: "
+    ]
+  },
+  {
+    "query": "每个标签都必须至少有一条规则能产出它，否则它是死标签。",
+    "intent": "F",
+    "symbols": [],
+    "parts": [
+      "每个标签都必须至少有一条规则能产出它，否则它是死标签。"
+    ]
+  },
+  {
+    "query": "每个语义信号只有一个字段名。",
+    "intent": "F",
+    "symbols": [],
+    "parts": [
+      "每个语义信号只有一个字段名。"
+    ]
+  },
+  {
+    "query": "登录失败重试的业务规则实现在哪里？",
+    "intent": "F",
+    "symbols": [],
+    "parts": [
+      "登录失败重试的业务规则实现在哪里？"
+    ]
+  },
+  {
+    "query": "直接断言优先级顺序，而不是间接靠查询文本推断。",
+    "intent": "F",
+    "symbols": [],
+    "parts": [
+      "直接断言优先级顺序，而不是间接靠查询文本推断。"
+    ]
+  },
+  {
+    "query": "空查询或纯问号默认 FEATURE",
+    "intent": "F",
+    "symbols": [],
+    "parts": [
+      "空查询或纯问号默认 FEATURE"
+    ]
+  },
+  {
+    "query": "符号分支内部：flow > usage > reference > definition。",
+    "intent": "F",
+    "symbols": [],
+    "parts": [
+      "符号分支内部：flow > usage > reference > definition。"
+    ]
+  },
+  {
+    "query": "符号锚点 + 无扩展名 -> SYMBOL",
+    "intent": "C",
+    "symbols": [
+      "SYMBOL"
+    ],
+    "parts": [
+      "符号锚点 + 无扩展名 -> SYMBOL"
+    ]
+  },
+  {
+    "query": "系统托盘的实现和事件处理在哪里？",
+    "intent": "O",
+    "symbols": [],
+    "parts": [
+      "系统托盘的实现和事件处理在哪里？"
+    ]
+  },
+  {
+    "query": "缺少规范字段: ",
+    "intent": "F",
+    "symbols": [],
+    "parts": [
+      "缺少规范字段: "
+    ]
+  },
+  {
+    "query": "自动启动功能的实现代码在哪里？",
+    "intent": "F",
+    "symbols": [],
+    "parts": [
+      "自动启动功能的实现代码在哪里？"
+    ]
+  },
+  {
+    "query": "英文功能查询应偏向 FEATURE/OVERVIEW，而非找文件的 PATH",
+    "intent": "F",
+    "symbols": [],
+    "parts": [
+      "英文功能查询应偏向 FEATURE/OVERVIEW，而非找文件的 PATH"
+    ]
+  },
+  {
+    "query": "英文类型词按词边界匹配，不应从 'structure' 误抽出标识符",
+    "intent": "F",
+    "symbols": [],
+    "parts": [
+      "英文类型词按词边界匹配，不应从 'structure' 误抽出标识符"
+    ]
+  },
+  {
+    "query": "请查看parse_config的定义",
+    "intent": "S",
+    "symbols": [
+      "parse_config"
+    ],
+    "parts": [
+      "请查看parse_config的定义"
+    ]
+  },
+  {
+    "query": "请求从前端到后端整体怎么交互？",
+    "intent": "O",
+    "symbols": [],
+    "parts": [
+      "请求从前端到后端整体怎么交互？"
+    ]
+  },
+  {
+    "query": "读取 Signals 数据类实际声明的字段名（不看注释与 docstring）。",
+    "intent": "F",
+    "symbols": [],
+    "parts": [
+      "读取 Signals 数据类实际声明的字段名（不看注释与 docstring）。"
+    ]
+  },
+  {
+    "query": "跨实现一致性与解耦守卫。\n\n重构前三条判定路径对同一查询会给出不同标签（16 条抽样里三方不一致 5 条）。\n这里断言现在只剩一条真源：同步入口、纯规则入口、异步判定器的降级路径在整个\n回归集上必须给出完全相同的标签。\n\n另外守住与 oce-laya 的解耦：源码/测试/脚本/配置里不得再出现对它的引用。\n",
+    "intent": "M",
+    "symbols": [],
+    "parts": [
+      "跨实现一致性与解耦守卫",
+      "重构前三条判定路径对同一查询会给出不同标签（16 条抽样里三方不一致 5 条）",
+      "这里断言现在只剩一条真源：同步入口、纯规则入口、异步判定器的降级路径在整个",
+      "回归集上必须给出完全相同的标签",
+      "另外守住与 oce-laya 的解耦：源码/测试/脚本/配置里不得再出现对它的引用"
+    ]
+  },
+  {
+    "query": "路径与文件名必须先被掩掉，不能漏成假符号。",
+    "intent": "M",
+    "symbols": [],
+    "parts": [
+      "路径",
+      "文件名必须先被掩掉，不能漏成假符号"
+    ]
+  },
+  {
+    "query": "路径只在没有功能/架构语义竞争时成立。",
+    "intent": "O",
+    "symbols": [],
+    "parts": [
+      "路径只在没有功能/架构语义竞争时成立。"
+    ]
+  },
+  {
+    "query": "这是什么项目？",
+    "intent": "F",
+    "symbols": [],
+    "parts": [
+      "这是什么项目？"
+    ]
+  },
+  {
+    "query": "非法标签: ",
+    "intent": "F",
+    "symbols": [],
+    "parts": [
+      "非法标签: "
+    ]
+  },
+  {
+    "query": "，实际 ",
+    "intent": "F",
+    "symbols": [],
+    "parts": [
+      "，实际 "
+    ]
+  }
+]
