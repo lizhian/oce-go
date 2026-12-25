@@ -35,6 +35,8 @@ jobs:
         with:
           go-version-file: go.mod
       - run: go run ./tools/prepare
+      - run: go mod verify
+      - run: python tests/docs.py
       - run: go vet ./...
       - run: go test -count=1 ./...
       - name: Compile the release executable

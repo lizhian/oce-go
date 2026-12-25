@@ -28,6 +28,9 @@ class Embedding(BaseHTTPRequestHandler):
     def do_POST(self):
         assert self.path == "/v1/embeddings"
         payload = json.loads(self.rfile.read(int(self.headers["Content-Length"])))
+        gate = getattr(self.server, "gate", None)
+        if gate is not None and not gate.wait(timeout=45):
+            raise TimeoutError("test model held too long")
         items = []
         for index, text in enumerate(payload["input"]):
             vec = [0.0] * payload["dimensions"]
@@ -136,6 +139,7 @@ def run(base, model):
             ["oce-client", "--root", project, "--state-path", base / "state.db", *args],
             env=env,
             text=True,
+            stderr=subprocess.STDOUT,
             timeout=60,
         )
 
@@ -151,6 +155,18 @@ def run(base, model):
         assert "Path: checkout.py" in text and "amount * 2" in text, text
         print("Initial CLI retrieval OK")
         checkout.write_text("def calculate_total(amount):\n    return amount * 3\n")
+        # The stock client has a bounded readiness window. A model slower
+        # than that must not cause an incomplete checkpoint to be accepted.
+        model.gate = threading.Event()
+        try:
+            cli("sync")
+        except subprocess.CalledProcessError as exc:
+            assert "blobs did not become ready" in exc.output, exc.output
+        else:
+            raise AssertionError("client reported success while the model was blocked")
+        finally:
+            model.gate.set()
+        print("Client detected an unfinished index and can retry")
         cli("sync")
         text = retrieve()
         assert "amount * 3" in text and "amount * 2" not in text, text
