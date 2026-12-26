@@ -3,13 +3,17 @@ on:
   workflow_dispatch:
     inputs:
       run:
-        description: Successful CI run for this exact commit
+        description: Manual CI run ID
         type: string
         required: true
       version:
         description: Release version
         type: string
         required: true
+      stage:
+        description: Optional successful staging run that verified the release draft for this CI run
+        type: string
+        required: false
 permissions:
   contents: read
   actions: read
@@ -20,6 +24,7 @@ jobs:
     timeout-minutes: 15
     env:
       VERSION: ${{ inputs.version }}
+      STAGE_ID: ${{ inputs.stage }}
       RUN_ID: ${{ inputs.run }}
       IMAGE: ghcr.io/lizhian/oce-go
     steps:
@@ -28,8 +33,23 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           [[ "$VERSION" =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ && "$RUN_ID" =~ ^[0-9]+$ ]]
-          gh api "repos/$GITHUB_REPOSITORY/actions/runs/$RUN_ID" |
-            jq -e --arg sha "$GITHUB_SHA" '.conclusion=="success" and .head_sha==$sha and .head_branch=="main" and .event=="workflow_dispatch" and .path==".github/workflows/ci.yml"'
+          ci=$(gh api "repos/$GITHUB_REPOSITORY/actions/runs/$RUN_ID")
+          jq -e --arg repo "$GITHUB_REPOSITORY" '.head_repository.full_name==$repo and .head_branch=="main" and .event=="workflow_dispatch" and .path==".github/workflows/ci.yml"' <<< "$ci"
+          if [[ -z "$STAGE_ID" ]]; then
+            jq -e --arg sha "$GITHUB_SHA" '.conclusion=="success" and .head_sha==$sha' <<< "$ci"
+          else
+            [[ "$GITHUB_REF" == refs/heads/main && "$STAGE_ID" =~ ^[0-9]+$ ]]
+            stage=$(gh api "repos/$GITHUB_REPOSITORY/actions/runs/$STAGE_ID")
+            jq -e --arg sha "$GITHUB_SHA" '.conclusion=="success" and .head_sha==$sha and
+              .head_branch=="main" and .event=="workflow_dispatch" and .path==".github/workflows/stage-release.yml"' <<< "$stage"
+            title=$(jq -r .display_title <<< "$stage")
+            [[ "$title" =~ ^"Stage CI $RUN_ID for draft "([0-9]+)$ ]]
+            draft_id=${BASH_REMATCH[1]}
+            gh api "repos/$GITHUB_REPOSITORY/releases/$draft_id" |
+              jq -e --arg version "$VERSION" --arg sha "$(jq -r .head_sha <<< "$ci")" \
+                 '.draft and .tag_name==$version and .target_commitish==$sha'
+            echo "DRAFT_ID=$draft_id" >> "$GITHUB_ENV"
+          fi
       - uses: actions/download-artifact@v8
         with:
           run-id: ${{ inputs.run }}
@@ -40,6 +60,15 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
+          if [[ -n "$STAGE_ID" ]]; then
+            assets=$(gh api "repos/$GITHUB_REPOSITORY/releases/$DRAFT_ID/assets")
+            for arch in amd64 arm64; do
+              file="oce-go-$VERSION-docker-linux-$arch.tar.gz"
+              digest="sha256:$(sha256sum "$file" | cut -d' ' -f1)"
+              jq -e --arg file "$file" --arg hash "$digest" \
+                 'any(.[]; .name==$file and .state=="uploaded" and .digest==$hash)' <<< "$assets"
+            done
+          fi
           echo "$GH_TOKEN" | docker login ghcr.io -u "$GITHUB_ACTOR" --password-stdin
           for arch in amd64 arm64; do
             docker load -i "oce-go-$VERSION-docker-linux-$arch.tar.gz"
