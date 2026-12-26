@@ -36,24 +36,24 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          [[ "$RUN_ID" =~ ^[0-9]+$ && "$DRAFT_ID" =~ ^[0-9]+$ ]]
+          [[ "$RUN_ID" =~ ^[0-9]+$ && "$DRAFT_ID" =~ ^[0-9]+$ ]] || exit 1
           ci=$(gh api "repos/$GH_REPO/actions/runs/$RUN_ID")
           jq -e --arg repo "$GH_REPO" '.head_repository.full_name==$repo and .head_branch=="main" and .event=="workflow_dispatch" and .path==".github/workflows/ci.yml"' <<< "$ci"
           sha=$(jq -r .head_sha <<< "$ci")
           draft=$(gh api "repos/$GH_REPO/releases/$DRAFT_ID")
           jq -e --arg sha "$sha" '.draft and .target_commitish==$sha' <<< "$draft"
           version=$(jq -r .tag_name <<< "$draft")
-          [[ "$version" =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]]
+          [[ "$version" =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]] || exit 1
           if [[ -z "$MACOS_SHA256" ]]; then
             jq -e '.conclusion=="success"' <<< "$ci"
           else
-            [[ "$MACOS_SHA256" =~ ^[0-9a-f]{64}$ ]]
+            [[ "$MACOS_SHA256" =~ ^[0-9a-f]{64}$ ]] || exit 1
             jq -e '.conclusion=="failure" and .run_attempt>=2' <<< "$ci"
             # Only release workflow edits may separate the source and staging commits.
             if [[ "$sha" != "$GITHUB_SHA" ]]; then
-              gh api "repos/$GH_REPO/commits/$GITHUB_SHA" |
-                jq -e --arg sha "$sha" '(.parents | map(.sha))==[$sha] and
-                  (.files | length)>0 and all(.files[]; .status=="modified" and
+              gh api "repos/$GH_REPO/compare/$sha...$GITHUB_SHA" |
+                jq -e '.status=="ahead" and (.files | length)>0 and
+                  all(.files[]; .status=="modified" and
                   (.filename==".github/workflows/stage-release.yml" or .filename==".github/workflows/images.yml"))'
             fi
             jobs=$(gh api "repos/$GH_REPO/actions/runs/$RUN_ID/jobs")
@@ -88,7 +88,7 @@ jobs:
             jq -er --arg file "$file" --arg sha "sha256:$MACOS_SHA256" \
                '.[] | select(.name==$file and .state=="uploaded" and .digest==$sha) | .id')
           gh api "repos/$GH_REPO/releases/assets/$id" -H 'Accept: application/octet-stream' > "$file"
-          [[ "$(sha256sum "$file" | cut -d' ' -f1)" == "$MACOS_SHA256" ]]
+          [[ "$(sha256sum "$file" | cut -d' ' -f1)" == "$MACOS_SHA256" ]] || exit 1
           tar -xOzf "$file" "oce-go-$VERSION-darwin-arm64/oce-go" > "$RUNNER_TEMP/cli"
           file "$RUNNER_TEMP/cli" | grep -E 'Mach-O.*arm64'
           grep -aFq "$SOURCE_SHA" "$RUNNER_TEMP/cli"
@@ -122,4 +122,10 @@ jobs:
               jq -e --arg file "$file" --arg hash "$digest" 'any(.[]; .name==$file and .state=="uploaded" and .digest==$hash)'
             echo "Verified $file $digest"
           done
-          sha256sum "${files[@]}" >> "$GITHUB_STEP_SUMMARY"
+          sha256sum "${files[@]}" | tee SHA256SUMS >> "$GITHUB_STEP_SUMMARY"
+      - uses: actions/upload-artifact@v7
+        with:
+          name: verified-${{ inputs.run }}-${{ inputs.draft }}
+          path: archives/SHA256SUMS
+          if-no-files-found: error
+          retention-days: 7
