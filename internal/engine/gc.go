@@ -83,22 +83,13 @@ func (e *Engine) GC(ctx context.Context, dry bool, ttl, limit int) (GCResult, er
 	return out, nil
 }
 
-// Tombstones make this restartable across SQLite and native storage. Never
-// remove the only copy of a source if either vector deletion failed.
+// Resume tombstones left by an interrupted GC, including pre-migration ones.
 func (e *Engine) resumeDeletes(ctx context.Context) error {
 	ids, err := e.DB.IDs(ctx, "SELECT id FROM blobs WHERE status='deleting'")
 	if err != nil || len(ids) == 0 {
 		return err
 	}
-	for _, id := range ids {
-		if err = ctx.Err(); err != nil {
-			return err
-		}
-		if err = e.Index.Delete(id); err != nil {
-			return err
-		}
-	}
-	return e.DB.Tx(ctx, func(tx *sql.Tx) error {
+	err = e.DB.Tx(ctx, func(tx *sql.Tx) error {
 		for _, id := range ids {
 			if _, err := tx.ExecContext(ctx, "DELETE FROM blobs WHERE id=? AND status='deleting'", id); err != nil {
 				return err
@@ -114,4 +105,8 @@ func (e *Engine) resumeDeletes(ctx context.Context) error {
 		}
 		return nil
 	})
+	if err == nil {
+		e.Index.Invalidate(ids...)
+	}
+	return err
 }

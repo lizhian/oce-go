@@ -1,5 +1,7 @@
 # oce-go v0.1.0 开发计划
 
+> 历史版本记录。当前分支采用 [SQLite 和 Go 精确向量检索](docs/architecture.md#向量存储与扫描)，升级前请参阅[迁移说明](docs/operations.md#从旧版-oce-go-升级)。
+
 **目标**　在 GitHub 仓库 [lizhian/oce-go](https://github.com/lizhian/oce-go) 公开发布面向个人自用的 Go 代码检索服务。一个用户可从多台设备连接同一实例，管理多个工作区。原版 oce-client 和 oce-admin 只需配置地址、密钥和相应的本地状态即可使用。
 
 **文档用途**　本文保留三轮设计讨论后的原始交付范围和验收条件。实际实现见[架构说明](docs/architecture.md)，各项测试结果见[验收记录](docs/validation.md)。最终提交、发布物与校验值以 [GitHub Releases](https://github.com/lizhian/oce-go/releases) 为准。

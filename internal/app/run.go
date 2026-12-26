@@ -24,7 +24,6 @@ import (
 	"github.com/lizhian/oce-go/internal/native"
 	"github.com/lizhian/oce-go/internal/queue"
 	"github.com/lizhian/oce-go/internal/store"
-	"github.com/lizhian/oce-go/internal/vector"
 	"gopkg.in/natefinch/lumberjack.v2"
 )
 
@@ -32,7 +31,7 @@ const usage = `oce-go <command> [options]
   init      initialize a private data directory and .env
   serve     start the OCE HTTP service
   doctor    verify storage and send a fixed probe to the embedding endpoint
-  optimize  compact existing vector indexes offline without model calls
+  optimize  optimize SQLite and check vectors offline without model calls
   reindex   rebuild from stored source (requires downtime and model calls)
   version   print build information
 Options: --data-dir PATH, --env-file PATH, --host ADDRESS, --port NUMBER`
@@ -117,10 +116,6 @@ func Run(ctx context.Context, args []string, version, commit string) (err error)
 	if err != nil {
 		return err
 	}
-	if err = vector.Init(lib.Zvec); err != nil {
-		return err
-	}
-	defer func() { err = errors.Join(err, vector.Shutdown()) }()
 	db, err := store.Open(filepath.Join(root, "pb_data"))
 	if err != nil {
 		return err
@@ -139,7 +134,7 @@ func Run(ctx context.Context, args []string, version, commit string) (err error)
 	}
 	switch command {
 	case "optimize":
-		return engine.Optimize(ctx, db, root)
+		return engine.Optimize(ctx, db)
 	case "reindex":
 		return engine.Reindex(ctx, cfg, db, lib)
 	case "doctor":
@@ -188,7 +183,7 @@ func doctor(ctx context.Context, c config.Config, d *store.DB, lib *native.Libra
 	if check != "ok" {
 		return fmt.Errorf("SQLite integrity: %s", check)
 	}
-	fmt.Printf("SQLite OK, Zvec loaded, %d Tree-sitter grammars\n", len(lib.Languages))
+	fmt.Printf("SQLite OK, %d Tree-sitter grammars\n", len(lib.Languages))
 	if c.RedisURL != "" {
 		q, err := queue.Open(ctx, c.RedisURL, c.QueueName)
 		if err != nil {

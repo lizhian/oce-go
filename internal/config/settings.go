@@ -72,10 +72,8 @@ type Retrieval struct {
 	IntentProviderMinConfidence  float64 `json:"intent_provider_min_confidence" env:"RETRIEVAL_INTENT_PROVIDER_MIN_CONFIDENCE" default:"0.6" ge:"0.0" le:"1.0" apply:"live"`
 	IntentProviderCacheSize      int     `json:"intent_provider_cache_size" env:"RETRIEVAL_INTENT_PROVIDER_CACHE_SIZE" default:"1024" ge:"0" le:"65536" apply:"live"`
 }
-type Zvec struct {
-	HNSWM              int `json:"hnsw_m" env:"ZVEC_HNSW_M" default:"32" ge:"4" le:"64" apply:"reindex"`
-	HNSWEFConstruction int `json:"hnsw_ef_construction" env:"ZVEC_HNSW_EF_CONSTRUCTION" default:"512" ge:"8" le:"512" apply:"reindex"`
-	HNSWEFSearch       int `json:"hnsw_ef_search" env:"ZVEC_HNSW_EF_SEARCH" default:"512" ge:"8" le:"2048" apply:"live"`
+type Vector struct {
+	CacheMB int `json:"cache_size_mb" env:"VECTOR_CACHE_SIZE_MB" default:"256" ge:"0" le:"1048576" apply:"live"`
 }
 type Worker struct {
 	Enabled     bool `json:"enabled" env:"WORKER_ENABLED" default:"true"`

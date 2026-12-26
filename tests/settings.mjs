@@ -7,7 +7,7 @@ const EXPECTED_GROUPS = [
   'LLM',
   '切块',
   '检索',
-  'Zvec',
+  '向量缓存',
   '队列',
   '监控',
   '日志',
@@ -33,12 +33,12 @@ export async function checkSettings(page, url, admin) {
   const rows = root.locator('.p-set-row')
   await groups.first().waitFor()
 
-  // 1. All 10 groups and all 89 service parameters rendered with metadata & CSP compliance
+  // 1. All 10 groups and all 87 service parameters rendered with metadata & CSP compliance
   const groupNames = await groups.evaluateAll((nodes) =>
     nodes.map((n) => n.dataset.group),
   )
   assert.deepEqual(groupNames, EXPECTED_GROUPS)
-  assert.equal(await rows.count(), 89)
+  assert.equal(await rows.count(), 87)
   assert.equal(await root.locator('[style]').count(), 0)
 
   const rowSummary = await rows.evaluateAll((nodes) =>
@@ -49,7 +49,7 @@ export async function checkSettings(page, url, admin) {
       range: n.querySelector('.p-set-range')?.textContent?.trim() || '',
     })),
   )
-  assert.equal(rowSummary.length, 89)
+  assert.equal(rowSummary.length, 87)
   for (const item of rowSummary) {
     assert.ok(item.key, 'missing setting key')
     assert.ok(item.label && item.label !== item.key, `missing Chinese label for ${item.key}`)
@@ -77,7 +77,7 @@ export async function checkSettings(page, url, admin) {
 
   await root.locator('.p-set-nav button[data-group="全部"]').click()
   assert.equal(await groups.count(), 10)
-  assert.equal(await rows.count(), 89)
+  assert.equal(await rows.count(), 87)
 
   const search = root.getByRole('searchbox', { name: '搜索服务参数' })
   await search.fill('RETRIEVAL_DEFAULT_TOP_K')
@@ -97,19 +97,19 @@ export async function checkSettings(page, url, admin) {
   await search.fill('__no_such_setting__')
   await root.getByText('未找到匹配的服务参数。').waitFor()
   await root.getByRole('button', { name: '清空筛选', exact: true }).click()
-  assert.equal(await rows.count(), 89)
+  assert.equal(await rows.count(), 87)
 
   // Only-editable filter isolates editable parameters
   const onlyEditable = root.locator('input[name="only_editable"]')
   await onlyEditable.check()
   const editableCount = await rows.count()
-  assert.ok(editableCount > 0 && editableCount < 89)
+  assert.ok(editableCount > 0 && editableCount < 87)
   assert.equal(
     await root.locator('.p-set-row input:disabled, .p-set-row select:disabled').count(),
     0,
   )
   await onlyEditable.uncheck()
-  assert.equal(await rows.count(), 89)
+  assert.equal(await rows.count(), 87)
 
   // 3. Disabled states, masked secrets, and credential override jump to 凭据 page
   const portRow = root.locator('[data-setting-key="PORT"]')
@@ -323,6 +323,6 @@ export async function checkSettings(page, url, admin) {
   assert.equal(await root.locator('[style]').count(), 0)
 
   console.log(
-    'Settings view (10 groups, 89 params, search, disabled/secret/credential jump, save, cancel, restore, error preservation, mobile) OK',
+    'Settings view (10 groups, 87 params, search, disabled/secret/credential jump, save, cancel, restore, error preservation, mobile) OK',
   )
 }

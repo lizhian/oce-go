@@ -69,7 +69,7 @@ POST 和 PATCH 请求使用 JSON。请求体上限为 128 MiB。浏览器跨域�
 | A23 | GET | `/admin/reports/tokens` | 分种类和模型聚合，缺少 usage 不阻塞请求 |
 | A24 | GET | `/admin/reports/index-inventory` | 数量与 SQLite 实际状态一致 |
 | A25 | GET | `/admin/reports/resources` | CPU、内存和磁盘采样，空样本兼容 |
-| A26 | GET | `/admin/reports/storage` | SQLite 文件、表大小及 Zvec 双集合行数和占用，保持 vector 结构 |
+| A26 | GET | `/admin/reports/storage` | SQLite 文件、表大小、活动代向量数量与缓存统计 |
 | A27 | GET | `/admin/bench/retrieval-config` | 管理鉴权后默认 409，显式开启才能读取 generation 和 effective |
 | A28 | POST | `/admin/bench/retrieval-config` | 默认 409，开启后检查白名单、类型转换、越界 422、原子更新和回读 |
 
@@ -83,7 +83,7 @@ POST 和 PATCH 请求使用 JSON。请求体上限为 128 MiB。浏览器跨域�
 
 ## 已知边界
 
-按上游保留 `milvus` 请求字段和向量报表字段。底层数据来自 Zvec。浮点分数、耗时、资源大小、时间戳及不同近似索引的并列顺序可能变化。校验错误会避免回显上传的源码。兼容测试包含上表所有成功路径和选定的错误场景。上游框架对任意畸形 JSON、类型转换或错误详情的每一个分支没有逐一穷举。
+按上游保留 `milvus` 请求字段和向量报表字段。`milvus.hnsw_ef_search` 仅供旧评测工具读写，不参与计算。`vector.collections` 返回活动代的向量条数和 FP32 估算字节数。`vector.file_bytes` 包含各代两张向量表的占用，已计入 SQLite 总量。`vector.cache` 返回 `capacity_bytes`、`used_bytes`、`hits`、`misses` 和 `evictions`。计数按文件与通道累计，重启后归零。校验错误会避免回显上传的源码。兼容测试包含上表所有成功路径和选定的错误场景。上游框架对任意畸形 JSON、类型转换或错误详情的每一个分支没有逐一穷举。
 
 ## 管理设置
 

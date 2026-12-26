@@ -58,6 +58,10 @@ func init() {
 		) WITHOUT ROWID`).Execute()
 		return err
 	}, nil, "1798156806_setting_overrides.go")
+	migrations.Register(func(app core.App) error {
+		_, err := app.DB().NewQuery(vectorSchema).Execute()
+		return err
+	}, nil, "1798156807_vectors.go")
 }
 
 type DB struct {

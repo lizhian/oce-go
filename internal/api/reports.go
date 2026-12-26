@@ -23,7 +23,7 @@ func (s server) report(r *http.Request) (any, error) {
 	case "/admin/reports/index-inventory":
 		return metric.Inventory(ctx, s.e.ActiveID())
 	case "/admin/reports/storage":
-		return metric.Storage(ctx, s.e.Index, s.e.State().Settings.Embed.Dimensions)
+		return metric.Storage(ctx, s.e.ActiveID(), s.e.Index.Stats(), s.e.State().Settings.Embed.Dimensions)
 	}
 	query := r.URL.Query()
 	number := func(k string, def int) (int, error) {

@@ -33,7 +33,7 @@ func TestConfig(t *testing.T) {
 	}
 	patch := Hot{"retrieval": {"default_top_k": "31"}, "flags": {"llm_rerank_enabled": "true"}, "milvus": {"hnsw_ef_search": "100"}}
 	next, err := c.Patched(patch, true)
-	if err != nil || next.Search.DefaultTopK != 31 || !next.LLM.RerankEnabled || c.LLM.RerankEnabled || next.Vector.HNSWEFSearch != 100 {
+	if err != nil || next.Search.DefaultTopK != 31 || !next.LLM.RerankEnabled || c.LLM.RerankEnabled || next.LegacyEF != 100 {
 		t.Fatal(err)
 	}
 	for _, k := range []string{"intent_provider_api_key", "default_top_k", "unknown"} {

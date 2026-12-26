@@ -77,10 +77,10 @@ func (r *Recorder) Inventory(ctx context.Context, gen string) (object, error) {
 	return out, nil
 }
 
-func (r *Recorder) Storage(ctx context.Context, pair *vector.Pair, dim int) (object, error) {
-	var total int64
+func (r *Recorder) Storage(ctx context.Context, gen string, cache vector.CacheStats, dim int) (object, error) {
+	var total, vectorBytes int64
 	tables := []object{}
-	for _, name := range []string{"model_credentials", "blobs", "sources", "chunks", "blob_chunks", "chains", "chain_members", "symbol_occurrences", "metrics", "generations"} {
+	for _, name := range []string{"model_credentials", "blobs", "sources", "chunks", "blob_chunks", "chains", "chain_members", "symbol_occurrences", "chunk_vectors", "path_vectors", "vector_staging", "metrics", "generations"} {
 		var count, size int64
 		if err := r.db.Read.QueryRowContext(ctx, "SELECT count(*) FROM "+name).Scan(&count); err != nil {
 			return nil, err
@@ -88,13 +88,16 @@ func (r *Recorder) Storage(ctx context.Context, pair *vector.Pair, dim int) (obj
 		err := r.db.Read.QueryRowContext(ctx, `SELECT coalesce(sum(pgsize),0) FROM dbstat WHERE name IN (SELECT name FROM sqlite_master WHERE tbl_name=?)`, name).Scan(&size)
 		if err != nil {
 			// Some SQLite builds omit dbstat. Estimate payload, excluding page overhead.
-			payload := map[string]string{"sources": "length(body)", "chunks": "length(CAST(content AS BLOB))", "model_credentials": "length(config)", "metrics": "length(data)"}[name]
+			payload := map[string]string{"chunk_vectors": "length(data)", "path_vectors": "length(data)", "vector_staging": "length(data)", "sources": "length(body)", "chunks": "length(CAST(content AS BLOB))", "model_credentials": "length(config)", "metrics": "length(data)"}[name]
 			if payload == "" {
 				payload = "64"
 			}
 			if e := r.db.Read.QueryRowContext(ctx, "SELECT coalesce(sum("+payload+"),0) FROM "+name).Scan(&size); e != nil {
 				return nil, e
 			}
+		}
+		if name == "chunk_vectors" || name == "path_vectors" {
+			vectorBytes += size
 		}
 		total += size
 		tables = append(tables, object{"table": name, "bytes": size, "rows": count, "approximate": err != nil})
@@ -104,28 +107,24 @@ func (r *Recorder) Storage(ctx context.Context, pair *vector.Pair, dim int) (obj
 		return nil, err
 	}
 	files := []object{}
-	var disk, vectorBytes int64
+	var disk int64
 	for _, entry := range dirs {
 		if !entry.IsDir() && !entry.Type().IsRegular() {
 			continue
 		}
 		size := Bytes(filepath.Join(r.dir, entry.Name()))
-		if entry.Name() == "vectors" {
-			vectorBytes = size
-		}
 		files = append(files, object{"name": entry.Name(), "bytes": size})
 		disk += size
 	}
 	items := []object{}
 	stats := object{"mode": "lite", "file_bytes": vectorBytes, "error": nil}
-	for i, index := range []*vector.Index{pair.Chunks, pair.Paths} {
-		count, err := index.Count()
-		if err != nil {
-			stats["mode"] = "unavailable"
-			stats["error"] = "index statistics unavailable"
-			continue
-		}
-		items = append(items, object{"name": []string{"oce_chunks", "oce_paths"}[i], "rows": count, "est_bytes": count * uint64(dim) * 4})
+	stats["cache"] = cache
+	chunks, paths, err := r.db.VectorCounts(ctx, gen)
+	if err != nil {
+		return nil, err
+	}
+	for i, count := range []int64{chunks, paths} {
+		items = append(items, object{"name": []string{"oce_chunks", "oce_paths"}[i], "rows": count, "est_bytes": count * int64(dim) * 4})
 	}
 	stats["collections"] = items
 	return object{"dialect": "sqlite", "tables": tables, "total_table_bytes": total, "data_dir": r.dir, "data_files": files, "data_dir_total_bytes": disk, "vector": stats}, nil

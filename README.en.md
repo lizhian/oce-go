@@ -1,12 +1,16 @@
 # oce-go
 
-[简体中文](README.md) · [Downloads](https://github.com/lizhian/oce-go/releases/tag/v0.1.0) · [Configuration](docs/configuration.md) · [Validation](docs/validation.md)
+[简体中文](README.md) · [Downloads](https://github.com/lizhian/oce-go/releases/tag/v0.2.0) · [Configuration](docs/configuration.md) · [Validation](docs/validation.md)
 
 oce-go is a self-hosted, single-user Go service for retrieving code across multiple workspaces. It implements the [OCE 0.3.1](https://github.com/oce-ai/oce/tree/764c0a7abf8cf321a3ed73b1c0a40a2d99a8a9ea) HTTP protocol for the original [oce-client](https://github.com/oce-ai/oce-client) and [oce-admin](https://github.com/oce-ai/oce-admin).
 
-The service embeds PocketBase, SQLite, Zvec and Tree-sitter. A local queue schedules work by default. SQLite records pending files across restarts. Configure `REDIS_URL` only if you want Redis. The native server and the container run the same code and need no Python runtime.
+The service embeds PocketBase, SQLite and Tree-sitter. Go performs exact cosine search over vectors stored in SQLite. A local queue schedules work by default. SQLite records pending files across restarts. Configure `REDIS_URL` only if you want Redis. The native server and the container run the same code and need no Python runtime.
 
-**Bring an embedding endpoint.** The distribution includes the vector engine and parsers. Model weights and inference services are separate. Path names, source snippets and queries may be sent to the configured providers. Use trusted endpoints and account for any usage charges.
+**Upgrading from v0.1.0 requires a one-time rebuild.** Before upgrading an existing instance, stop it and back up the complete data directory including `vectors/`. Run the new `oce-go reindex` offline, then `doctor` and verify an existing checkpoint. Rebuilding calls the embedding provider again and may incur charges. Keep the old binary and backup for rollback.
+
+Content and path vectors share an on-demand LRU cache. Set `VECTOR_CACHE_SIZE_MB=0` to stream all vectors from SQLite. The default budget is 256 MiB. On a single core with 1 GiB, use external model endpoints and one indexing worker.
+
+**Bring an embedding endpoint.** The distribution includes the search code and parsers. Model weights and inference services are separate. Path names, source snippets and queries may be sent to the configured providers. Use trusted endpoints and account for any usage charges.
 
 ## Start the server
 
@@ -45,10 +49,18 @@ Give each workspace and server its own client state. When moving from Python OCE
 
 ## Docker
 
-Download `compose.yaml` and the Linux Docker archive for your architecture from the same release. Place overrides in a private `.env` next to the Compose file. The default model URLs use `host.docker.internal:8994`, so the host model server must be reachable from the container.
+Download `compose.yaml` from the [v0.2.0 release](https://github.com/lizhian/oce-go/releases/tag/v0.2.0). Place overrides in a private `.env` next to the Compose file. The default model URLs use `host.docker.internal:8994`, so the host model server must be reachable from the container.
+
+For a new instance on AMD64 or ARM64, pull the published image.
 
 ```sh
-docker load -i oce-go-v0.1.0-docker-linux-amd64.tar.gz
+OCE_IMAGE=ghcr.io/lizhian/oce-go:v0.2.0 docker compose up -d --no-build --pull always
+```
+
+For offline installation, download the Docker archive for your architecture from the same release.
+
+```sh
+docker load -i oce-go-v0.2.0-docker-linux-amd64.tar.gz
 docker compose up -d --no-build --pull never
 docker compose logs --tail 20 oce
 ```
@@ -63,7 +75,7 @@ You can also build from a checkout with `docker compose up -d --build`. The serv
 
 ## Administration and data protection
 
-Current source builds serve the embedded console at [http://127.0.0.1:8986/ui/](http://127.0.0.1:8986/ui/). The original v0.1.0 release predates the console. Build from this branch with `make build` or `docker build -t oce-go:local .`. The default Chinese-language console is maintained in `internal/api/panel/` and requires no frontend build tools or external sites. It uses the same origin, optionally remembers the key in browser storage for 30 days (cleared immediately on logout or expiry), and supports eight reports in a split layout, model credentials, queue maintenance and GC with a preview. Set a separate `ADMIN_API_KEY` if possible. When empty it inherits `API_KEY`. An operator override in `~/.oce-go/ui/index.html` takes priority on restart. PocketBase admin and CRUD routes stay disabled.
+The v0.2.0 binaries and Docker images include the console at [http://127.0.0.1:8986/ui/](http://127.0.0.1:8986/ui/). The default Chinese-language console is maintained in `internal/api/panel/` and requires no frontend build tools or external sites. It uses the same origin, optionally remembers the key in browser storage for 30 days (cleared immediately on logout or expiry), and supports eight reports in a split layout, model credentials, queue maintenance and GC with a preview. Set a separate `ADMIN_API_KEY` if possible. When empty it inherits `API_KEY`. An operator override in `~/.oce-go/ui/index.html` takes priority on restart. PocketBase admin and CRUD routes stay disabled.
 
 The built-in **工作区索引** view filters checkpoints by project, branch and worktree path. Select a workspace to see its indexing progress and filter files by status or path in the detail pane. The original client omits Git metadata, so use **编辑标识** to label a checkpoint manually. Each chain shows only its latest membership. See the [workspace API](docs/api.md#工作区索引).
 
@@ -71,11 +83,11 @@ Open **设置** (Settings) to search all service parameters. Save changes to app
 
 Treat everyone holding the API key as a trusted user. A workspace filter isolates retrieval scopes inside the account. For remote access use a trusted network or a TLS reverse proxy. Set `MONITORING_STORE_QUERY_TEXT=false` to suppress query text in future telemetry. The database and backups contain source and credentials.
 
-Stop the service before backup. Copy `.env`, `pb_data/`, `vectors/` and any external configuration together. Restore to a separate directory and verify with `doctor` and an existing checkpoint. Run `optimize` offline after a large sync to compact indexes without model calls. Run `reindex` offline after changing the embedding space, chunking profile or HNSW construction parameters. It calls the model again, builds a separate generation, checks it after reopening and activates it in one SQLite transaction. Keep enough space for both generations. A failed rebuild leaves the previous generation active. Restore its original settings before restarting.
+Stop the service before backup. Copy `.env`, `pb_data/` and any external configuration together. Restore to a separate directory and verify with `doctor` and an existing checkpoint. Run `optimize` offline after a large sync to optimize SQLite and verify the vectors without model calls. Run `reindex` offline after changing the embedding space, chunking profile or path indexing. It calls the model again, builds a separate generation, checks vector ownership and norms and activates it in one SQLite transaction. Keep enough space for both generations. A failed rebuild leaves the previous generation active. Restore its original settings before restarting.
 
 ## Build, test and license
 
-Use Go 1.27 and a C compiler. On macOS or Linux run `make build` and `make test`. Without Make, set `CGO_ENABLED=1` and `GOFLAGS=-tags=purego`, run `go run ./tools/prepare` and then `go build -trimpath -o bin/oce-go ./cmd/oce-go`. Add `.exe` on Windows. The build downloads pinned native archives, verifies their digests and embeds the target libraries. The SDK uses deferred loading while Tree-sitter uses CGO.
+Use Go 1.27 and a C compiler. On macOS or Linux run `make build` and `make test`. Without Make, set `CGO_ENABLED=1`, run `go run ./tools/prepare` and then `go build -trimpath -o bin/oce-go ./cmd/oce-go`. Add `.exe` on Windows. The build downloads pinned native archives, verifies their digests and embeds the target libraries. Tree-sitter uses CGO and loads the bundled grammars at runtime.
 
 [API reference](docs/api.md) · [Architecture](docs/architecture.md) · [Operations](docs/operations.md) · [Test results](docs/validation.md). These detailed guides are in Chinese.
 

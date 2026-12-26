@@ -322,18 +322,10 @@ const SETTING_META = {
     rangeNote: '0 表示不缓存',
   },
 
-  // Zvec (3)
-  ZVEC_HNSW_M: {
-    label: 'HNSW 图连接度 M',
-    desc: 'Zvec HNSW 索引每个节点的最大邻接边数，建库后变更需重建。',
-  },
-  ZVEC_HNSW_EF_CONSTRUCTION: {
-    label: 'HNSW 构建搜索深度',
-    desc: '构建 HNSW 索引时的候选队列宽度，影响索引质量与构建耗时。',
-  },
-  ZVEC_HNSW_EF_SEARCH: {
-    label: 'HNSW 查询搜索深度',
-    desc: '检索阶段 HNSW 图遍历的候选队列宽度，越大召回越准。',
+  VECTOR_CACHE_SIZE_MB: {
+    label: '向量缓存容量',
+    desc: '内容和路径向量共享的内存缓存上限，单位为 MiB。修改后立即生效。',
+    rangeNote: '0 表示直接从 SQLite 读取',
   },
 
   // 队列 (3)

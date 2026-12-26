@@ -28,14 +28,22 @@ func Locate(b Blob, chunks []chunking.Chunk) []Hit {
 	return hits
 }
 
-// CommitChunks is called only after the native index acknowledges every
-// vector. During reindex the new generation remains invisible until Activate.
-func (d *DB) CommitChunks(ctx context.Context, gen string, b Blob, hits []Hit, rebuild, pathPending bool) error {
+// CommitChunks publishes metadata, vectors and readiness atomically.
+func (d *DB) CommitChunks(ctx context.Context, gen string, b Blob, hits []Hit, vectors *VectorBatch, rebuild, pathPending bool) error {
+	if vectors.count != len(hits) {
+		return fmt.Errorf("got %d vectors for %d chunks", vectors.count, len(hits))
+	}
 	symbols := make([]map[string]bool, len(hits))
 	for i, h := range hits {
 		symbols[i] = chunking.Symbols(h.Content)
 	}
 	return d.Tx(ctx, func(tx *sql.Tx) error {
+		if !rebuild {
+			var pending bool
+			if err := tx.QueryRowContext(ctx, "SELECT EXISTS(SELECT 1 FROM blobs WHERE id=? AND status='pending')", b.ID).Scan(&pending); err != nil || !pending {
+				return err
+			}
+		}
 		if _, err := tx.ExecContext(ctx, "DELETE FROM blob_chunks WHERE gen=? AND file_id=?", gen, b.ID); err != nil {
 			return err
 		}
@@ -51,6 +59,9 @@ func (d *DB) CommitChunks(ctx context.Context, gen string, b Blob, hits []Hit, r
 					return err
 				}
 			}
+		}
+		if err := vectors.save(ctx, tx, gen, b.ID); err != nil {
+			return err
 		}
 		if rebuild {
 			return nil
@@ -92,14 +103,22 @@ func readHits(ctx context.Context, q readQuery, query string, params ...any) ([]
 	return hits, rows.Err()
 }
 
+// Drive the joins from the short ranked list. Without CROSS JOIN SQLite can
+// scan the whole generation and run json_each once per chunk.
 func (d *DB) Hits(ctx context.Context, gen string, ids []string) ([]Hit, error) {
-	return readHits(ctx, d.Read, "SELECT "+hitCols+",0"+hitFrom+`JOIN json_each(?) j ON j.value=bc.id
- WHERE bc.gen=? AND b.status='ready' ORDER BY j.key`, jsonArray(ids), gen)
+	return readHits(ctx, d.Read, "SELECT "+hitCols+`,0 FROM json_each(?) j
+ CROSS JOIN blob_chunks bc ON bc.id=j.value AND bc.gen=?
+ CROSS JOIN blobs b ON b.id=bc.file_id
+ CROSS JOIN chunks c ON c.hash=bc.hash
+ WHERE b.status='ready' ORDER BY j.key`, jsonArray(ids), gen)
 }
 
 func (d *DB) FirstByPath(ctx context.Context, gen string, names []string) ([]Hit, error) {
-	return readHits(ctx, d.Read, "SELECT "+hitCols+",0"+hitFrom+`JOIN json_each(?) j ON j.value=b.name
- WHERE bc.gen=? AND b.status='ready' AND bc.id=(SELECT id FROM blob_chunks WHERE gen=? AND file_id=b.id ORDER BY start LIMIT 1) ORDER BY j.key`, jsonArray(names), gen, gen)
+	return readHits(ctx, d.Read, "SELECT "+hitCols+`,0 FROM json_each(?) j
+ CROSS JOIN blobs b ON b.name=j.value
+ CROSS JOIN blob_chunks bc ON bc.gen=? AND bc.id=(SELECT id FROM blob_chunks WHERE gen=? AND file_id=b.id ORDER BY start LIMIT 1)
+ CROSS JOIN chunks c ON c.hash=bc.hash
+ WHERE b.status='ready' ORDER BY j.key`, jsonArray(names), gen, gen)
 }
 
 func (d *DB) Exact(ctx context.Context, gen string, scope []int64, symbols []string, k int) ([]Hit, error) {

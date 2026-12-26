@@ -1,7 +1,7 @@
 CREATE TABLE sources (
     hash TEXT PRIMARY KEY, size INTEGER NOT NULL, body BLOB NOT NULL
 ) WITHOUT ROWID;
--- IDs are never reused. A stale native record cannot refer to a new file.
+-- IDs are never reused. A stale cache key cannot refer to a new file.
 CREATE TABLE blobs (
     id INTEGER PRIMARY KEY AUTOINCREMENT, name TEXT UNIQUE NOT NULL,
     path TEXT NOT NULL, source TEXT REFERENCES sources(hash), size INTEGER NOT NULL,

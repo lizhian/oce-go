@@ -2,7 +2,9 @@ package main
 
 import (
 	"context"
+	"database/sql"
 	"fmt"
+	"github.com/lizhian/oce-go/internal/store"
 	"math"
 	"strconv"
 	"time"
@@ -13,14 +15,14 @@ import (
 
 // Search the stable prefix while repeatedly updating and removing a disjoint
 // batch whose scores would dominate an unfiltered result. All operations go
-// through the same native collections used by the service.
-func exercise(ctx context.Context, p *vector.Pair, files []int64, queries [][]float32, truth map[int][][]vector.Hit, ef int) error {
+// through the same SQLite tables used by the service.
+func exercise(ctx context.Context, db *store.DB, p *vector.Pair, files []int64, queries [][]float32, truth map[int][][]vector.Hit) error {
 	checked := 0
 	ties := 0
 	const epsilon = 2e-6 // FP32 cosine distance vs. the independent FP64 reduction
 	for size, answers := range truth {
 		for j, v := range queries[:min(3, len(queries))] {
-			hits, err := p.Chunks.Search(ctx, v, files[:size], top, ef, true)
+			hits, err := p.Chunks.Search(ctx, v, files[:size], top)
 			if err != nil {
 				return err
 			}
@@ -51,7 +53,7 @@ func exercise(ctx context.Context, p *vector.Pair, files []int64, queries [][]fl
 	for r := range readers {
 		group.Go(func() error {
 			for i := range rounds {
-				got, err := p.Chunks.Search(run, queries[(r+i)%len(queries)], files, top, ef, false)
+				got, err := p.Chunks.Search(run, queries[(r+i)%len(queries)], files, top)
 				if err != nil {
 					return err
 				}
@@ -74,19 +76,21 @@ func exercise(ctx context.Context, p *vector.Pair, files []int64, queries [][]fl
 				return err
 			}
 			fileID := int64(len(files) + 1 + i)
-			entries := make([]vector.Entry, width)
+			entries := make([][]float32, width)
 			for j := range entries {
-				entries[j] = vector.Entry{ID: fmt.Sprintf("probe-%d-%d", i, j), File: fileID, Vector: queries[j%len(queries)]}
+				entries[j] = queries[j%len(queries)]
 			}
-			if err := p.Chunks.Upsert(entries); err != nil {
+			if err := db.Tx(run, func(tx *sql.Tx) error { return insert(run, tx, fileID, 30000000+i*width, entries) }); err != nil {
 				return err
 			}
-			if err := p.Paths.Upsert(entries[:1]); err != nil {
+			if hits, err := p.Chunks.Search(run, queries[0], []int64{fileID}, top); err != nil || len(hits) != top {
+				return fmt.Errorf("probe search: %d hits, %v", len(hits), err)
+			}
+			if _, err := db.Write.ExecContext(run, "DELETE FROM blobs WHERE id=?", fileID); err != nil {
 				return err
 			}
-			if err := p.Delete(fileID); err != nil {
-				return err
-			}
+			p.Invalidate(fileID)
+
 		}
 		return nil
 	})
@@ -98,7 +102,7 @@ func exercise(ctx context.Context, p *vector.Pair, files []int64, queries [][]fl
 		for j := range removed {
 			removed[j] = int64(len(files) + 1 + j)
 		}
-		got, err := idx.Search(ctx, queries[0], removed, top, ef, true)
+		got, err := idx.Search(ctx, queries[0], removed, top)
 		if err != nil {
 			return err
 		}

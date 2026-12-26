@@ -18,7 +18,6 @@ import (
 	"github.com/lizhian/oce-go/internal/native"
 	"github.com/lizhian/oce-go/internal/store"
 	"github.com/lizhian/oce-go/internal/testutil"
-	"github.com/lizhian/oce-go/internal/vector"
 )
 
 func mockVector(text string) []float32 {
@@ -126,10 +125,6 @@ func TestRetrievalDebug(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if err := vector.Init(libs.Zvec); err != nil {
-		t.Fatal(err)
-	}
-	defer func() { _ = vector.Shutdown() }()
 	db, err := store.Open(filepath.Join(dir, "pb_data"))
 	if err != nil {
 		t.Fatal(err)

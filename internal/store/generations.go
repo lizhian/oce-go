@@ -14,6 +14,9 @@ type Generation struct{ ID, Config string }
 // InterruptBuilds runs with the exclusive data lock, before a service or
 // offline build starts. An incomplete generation must never become active.
 func (d *DB) InterruptBuilds(ctx context.Context) error {
+	if _, err := d.Write.ExecContext(ctx, "DELETE FROM vector_staging"); err != nil {
+		return err
+	}
 	_, err := d.Write.ExecContext(ctx, "UPDATE generations SET state='failed' WHERE active=0 AND state='building'")
 	return err
 }

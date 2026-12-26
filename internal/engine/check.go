@@ -5,7 +5,6 @@ import (
 	"database/sql"
 	"errors"
 	"fmt"
-	"path/filepath"
 
 	"github.com/lizhian/oce-go/internal/config"
 	"github.com/lizhian/oce-go/internal/store"
@@ -20,78 +19,69 @@ const (
 	beforeActivation
 )
 
-// inventory runs with no concurrent writers. A crash can leave uncommitted
-// vectors for pending files. They aren't searchable and will be overwritten
-// on replay. Missing records referenced by SQLite cannot be ignored.
-func inventory(ctx context.Context, db *store.DB, gen string, pair *vector.Pair, paths bool, mode checkMode) error {
-	type collection struct {
-		name  string
-		index *vector.Index
-		query string
-		args  []any
-	}
-	entries := []collection{
-		{"chunk", pair.Chunks, "SELECT id,file_id FROM blob_chunks WHERE gen=?", []any{gen}},
-	}
-	if paths {
-		query := "SELECT 'path_'||name,id FROM blobs WHERE kind='text' AND status!='deleting'"
-		if mode != beforeActivation {
-			query += " AND status='ready' AND path_pending=0"
-		}
-		entries = append(entries, collection{"path", pair.Paths, query, nil})
-	}
-	for _, part := range entries {
-		var want uint64
-		if err := db.Read.QueryRowContext(ctx, "SELECT count(*) FROM ("+part.query+")", part.args...).Scan(&want); err != nil {
-			return err
-		}
-		got, err := part.index.Count()
-		if err != nil {
-			return err
-		}
-		if got < want || (mode == beforeActivation && got != want) {
-			return fmt.Errorf("expected %d %s vectors, got %d; run reindex", want, part.name, got)
-		}
-		if mode == onStartup {
-			continue
-		}
-		rows, err := db.Read.QueryContext(ctx, part.query, part.args...)
-		if err != nil {
-			return err
-		}
-		if err = verifyOwners(rows, part.index); err != nil {
-			return fmt.Errorf("verify %s (run reindex): %w", part.name, err)
-		}
-		fmt.Printf("Verified %d %s vectors (%d uncommitted)\n", want, part.name, got-want)
-	}
-	return nil
-}
-
-func verifyOwners(rows *sql.Rows, index *vector.Index) error {
-	defer rows.Close()
-	const batch = 512
-	keys := make([]string, 0, batch)
-	owners := make(map[string]int64, batch)
-	for rows.Next() {
-		var id string
-		var file int64
-		if err := rows.Scan(&id, &file); err != nil {
-			return err
-		}
-		keys = append(keys, id)
-		owners[id] = file
-		if len(keys) == batch {
-			if err := index.Verify(keys, owners); err != nil {
-				return err
+// The data directory lock excludes concurrent writers. Startup checks counts;
+// an offline check reads every block, keeping only one file's IDs in memory.
+func inventory(ctx context.Context, db *store.DB, gen string, p profile, mode checkMode) error {
+	var checkPath func([]byte, string) error
+	if mode != onStartup {
+		checkPath = func(data []byte, name string) error {
+			if len(data) != 64+4*p.Dimensions {
+				return errors.New("invalid path vector length; run reindex")
 			}
-			keys = keys[:0]
-			clear(owners)
+			return vector.VerifyBlock(data, p.Dimensions, map[string]bool{name: true})
 		}
 	}
-	if err := rows.Err(); err != nil {
+	if err := db.CheckVectors(ctx, gen, p.Paths, mode == beforeActivation, checkPath); err != nil {
 		return err
 	}
-	return index.Verify(keys, owners)
+	if mode == onStartup {
+		return nil
+	}
+	files, err := db.IDs(ctx, "SELECT DISTINCT file_id FROM blob_chunks WHERE gen=? ORDER BY file_id", gen)
+	if err != nil {
+		return err
+	}
+	var prev int64
+	var expected map[string]bool
+	err = db.ScanVectors(ctx, gen, false, files, func(file int64, n int, data []byte) error {
+		if file != prev {
+			if len(expected) != 0 {
+				return fmt.Errorf("missing vectors for file %d", prev)
+			}
+			prev = file
+			expected = map[string]bool{}
+			rows, err := db.Read.QueryContext(ctx, "SELECT id FROM blob_chunks WHERE gen=? AND file_id=?", gen, file)
+			if err != nil {
+				return err
+			}
+			defer rows.Close()
+			for rows.Next() {
+				var id string
+				if err = rows.Scan(&id); err != nil {
+					return err
+				}
+				expected[id] = true
+			}
+			if err = rows.Err(); err != nil {
+				return err
+			}
+		}
+		if len(data) != n*(64+4*p.Dimensions) {
+			return fmt.Errorf("invalid vector length for file %d", file)
+		}
+		return vector.VerifyBlock(data, p.Dimensions, expected)
+	})
+	if err != nil {
+		return fmt.Errorf("verify chunks (run reindex): %w", err)
+	}
+	if len(expected) != 0 {
+		return fmt.Errorf("missing vectors for file %d", prev)
+	}
+	chunks, paths, err := db.VectorCounts(ctx, gen)
+	if err == nil {
+		fmt.Printf("Verified %d chunk vectors and %d path vectors\n", chunks, paths)
+	}
+	return err
 }
 
 func Check(ctx context.Context, db *store.DB, c config.Config) error {
@@ -107,9 +97,5 @@ func Check(ctx context.Context, db *store.DB, c config.Config) error {
 	if gen.Config != store.Manifest(p) {
 		return ErrReindex
 	}
-	pair, err := vector.Open(filepath.Join(c.Dir, "vectors"), gen.ID, p.vectorConfig(), false)
-	if err != nil {
-		return err
-	}
-	return errors.Join(inventory(ctx, db, gen.ID, pair, p.Paths, offlineCheck), pair.Close())
+	return inventory(ctx, db, gen.ID, p, offlineCheck)
 }

@@ -30,14 +30,14 @@ func TestWorkspaceInventory(t *testing.T) {
 		t.Fatal(err)
 	}
 	hits := Locate(b, []chunking.Chunk{{Start: 1, End: 1, Content: "package x"}})
-	if err = db.CommitChunks(ctx, gen.ID, b, hits, false, true); err != nil {
+	if err = db.CommitChunks(ctx, gen.ID, b, hits, unitBatch(hits[0].ID), false, true); err != nil {
 		t.Fatal(err)
 	}
 	next, err := db.BeginGeneration(ctx, "{}")
 	if err != nil {
 		t.Fatal(err)
 	}
-	if err = db.CommitChunks(ctx, next.ID, b, hits, true, false); err != nil {
+	if err = db.CommitChunks(ctx, next.ID, b, hits, unitBatch(hits[0].ID), true, false); err != nil {
 		t.Fatal(err)
 	}
 	if _, err = db.Failed(ctx, ids[2], 1, errors.New("unavailable")); err != nil {

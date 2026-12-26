@@ -1,6 +1,6 @@
 services:
   oce:
-    image: ${OCE_IMAGE:-oce-go:v0.1.0}
+    image: ${OCE_IMAGE:-oce-go:v0.2.0}
     build: .
     ports:
       - "127.0.0.1:${OCE_PORT:-8986}:8986"
@@ -21,6 +21,7 @@ services:
       EMBED_API_KEY:
       EMBED_MODEL:
       EMBED_DIMENSIONS:
+      VECTOR_CACHE_SIZE_MB:
       RERANK_ENABLED:
       RERANK_ENDPOINT: ${RERANK_ENDPOINT:-http://host.docker.internal:8994/v1/rerank}
       RERANK_API_KEY:

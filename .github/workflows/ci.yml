@@ -14,7 +14,6 @@ permissions:
 env:
   VERSION: ${{ inputs.version || 'dev' }}
   CGO_ENABLED: '1'
-  GOFLAGS: -tags=purego
 jobs:
   native:
     strategy:

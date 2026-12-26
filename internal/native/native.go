@@ -19,17 +19,16 @@ import (
 	sitter "github.com/tree-sitter/go-tree-sitter"
 )
 
-//go:embed assets/*.zip
+//go:embed assets/*-grammars.zip
 var assets embed.FS
 
 type Libraries struct {
-	Zvec      string
 	Languages map[string]*sitter.Language
 }
 
 func Load(dir string) (*Libraries, error) {
 	target := runtime.GOOS + "-" + runtime.GOARCH
-	file, err := assets.ReadFile("assets/" + target + ".zip")
+	file, err := assets.ReadFile("assets/" + target + "-grammars.zip")
 	if err != nil {
 		return nil, fmt.Errorf("native libraries for %s missing, run go run ./tools/prepare before building", target)
 	}
@@ -51,10 +50,6 @@ func Load(dir string) (*Libraries, error) {
 			return nil, fmt.Errorf("extract %s: %w", f.Name, err)
 		}
 		symbol := strings.TrimPrefix(strings.TrimSuffix(f.Name, filepath.Ext(f.Name)), "lib")
-		if symbol == "zvec_c_api" {
-			result.Zvec = path
-			continue
-		}
 		addr, e := lookup(path, symbol)
 		if e != nil {
 			return nil, fmt.Errorf("%s: %w", symbol, e)

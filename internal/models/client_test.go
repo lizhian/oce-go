@@ -102,3 +102,15 @@ func TestProtocols(t *testing.T) {
 		t.Fatal(total.Load())
 	}
 }
+
+func TestNormalize(t *testing.T) {
+	v := []float32{3, 4}
+	if err := normalize(v, v); err != nil || v[0] != .6 || v[1] != .8 {
+		t.Fatal(v, err)
+	}
+	for _, x := range []float64{0, math.Inf(1), math.NaN()} {
+		if normalize(v, []float64{x, 0}) == nil {
+			t.Fatal("accepted invalid embedding", x)
+		}
+	}
+}

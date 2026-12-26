@@ -33,10 +33,11 @@ type Config struct {
 	LLM        LLM        `group:"LLM"`
 	Chunk      Chunking   `group:"切块"`
 	Search     Retrieval  `group:"检索"`
-	Vector     Zvec       `group:"Zvec"`
+	Vector     Vector     `group:"向量缓存"`
 	Worker     Worker     `group:"队列"`
 	Monitoring Monitoring `group:"监控"`
 	Log        Log        `group:"日志"`
+	LegacyEF   int
 }
 
 func Init(dir string) error {
@@ -53,7 +54,7 @@ func Init(dir string) error {
 	}
 	key := make([]byte, 32)
 	rand.Read(key)
-	_, err = fmt.Fprintf(f, "# oce-go service configuration\nAPI_KEY=sk-%s\nADMIN_API_KEY=\nHOST=127.0.0.1\nPORT=8986\nCORS_ORIGINS=\nREDIS_URL=\nEMBED_ENDPOINT=http://127.0.0.1:8994/v1/embeddings\nEMBED_MODEL=f2llm-v2-0.6b\nEMBED_DIMENSIONS=1024\nRERANK_ENABLED=true\n", hex.EncodeToString(key))
+	_, err = fmt.Fprintf(f, "# oce-go service configuration\nAPI_KEY=sk-%s\nADMIN_API_KEY=\nHOST=127.0.0.1\nPORT=8986\nCORS_ORIGINS=\nREDIS_URL=\nEMBED_ENDPOINT=http://127.0.0.1:8994/v1/embeddings\nEMBED_MODEL=f2llm-v2-0.6b\nEMBED_DIMENSIONS=1024\nVECTOR_CACHE_SIZE_MB=256\nRERANK_ENABLED=true\n", hex.EncodeToString(key))
 	return errors.Join(err, f.Close())
 }
 
@@ -77,7 +78,7 @@ func Read(dir, override string) (Config, error) {
 			vars[k] = v
 		}
 	}
-	c := Config{Dir: dir}
+	c := Config{Dir: dir, LegacyEF: 512}
 	if err = populate(reflect.ValueOf(&c).Elem(), vars); err != nil {
 		return Config{}, err
 	}
@@ -187,18 +188,20 @@ type hotField struct {
 // The legacy name "milvus" belongs to the wire contract, not the storage engine.
 func (c *Config) hotFields() map[string]map[string]hotField {
 	out := map[string]map[string]hotField{}
-	for group, ptr := range map[string]any{"retrieval": &c.Search, "rerank": &c.Rerank, "milvus": &c.Vector} {
+	for group, ptr := range map[string]any{"retrieval": &c.Search, "rerank": &c.Rerank} {
 		v := reflect.ValueOf(ptr).Elem()
 		out[group] = map[string]hotField{}
 		for i := 0; i < v.NumField(); i++ {
 			tag := v.Type().Field(i).Tag
 			key := tag.Get("json")
-			if key == "-" || group == "milvus" && key != "hnsw_ef_search" || group == "rerank" && key != "top_n" && key != "min_score" {
+			if key == "-" || group == "rerank" && key != "top_n" && key != "min_score" {
 				continue
 			}
 			out[group][key] = hotField{v.Field(i), tag}
 		}
 	}
+	// Upstream benchmark tools expect this setting to round-trip. Exact search ignores it.
+	out["milvus"] = map[string]hotField{"hnsw_ef_search": {value: reflect.ValueOf(&c.LegacyEF).Elem(), tag: `ge:"8" le:"2048"`}}
 	out["flags"] = map[string]hotField{
 		"rerank_enabled":     {value: reflect.ValueOf(&c.Rerank.Enabled).Elem()},
 		"llm_rerank_enabled": {value: reflect.ValueOf(&c.LLM.RerankEnabled).Elem()},

@@ -33,7 +33,7 @@ func TestChunkScopeAndGeneration(t *testing.T) {
 		}
 		hits := Locate(b, []chunking.Chunk{{Start: 1, End: 1, Content: "def handler(): pass"}})
 		keys = append(keys, hits[0].ID)
-		if err = d.CommitChunks(ctx, gen.ID, b, hits, false, false); err != nil {
+		if err = d.CommitChunks(ctx, gen.ID, b, hits, unitBatch(hits[0].ID), false, false); err != nil {
 			t.Fatal(err)
 		}
 		got, err := d.Exact(ctx, gen.ID, ids[i:i+1], []string{"handler"}, 20)

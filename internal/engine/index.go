@@ -34,46 +34,50 @@ func (e *Engine) index(ctx context.Context, m *models.Client, id int64, rebuild 
 	if !m.Cfg.Embed.Enabled && len(hits) > 0 {
 		return errDisabled
 	}
-	for batch := range slices.Chunk(hits, 64) {
+	var vectors store.VectorBatch
+	defer func() {
+		if err := e.DB.DiscardVectors(context.WithoutCancel(ctx), &vectors); err != nil {
+			slog.Warn("discard staged vectors", "err", err)
+		}
+	}()
+	for batch := range slices.Chunk(hits, vector.BlockSize(m.Cfg.Embed.Dimensions)) {
 		texts := make([]string, len(batch))
+		ids := make([]string, len(batch))
 		for j, h := range batch {
+			ids[j] = h.ID
 			texts[j] = "File: " + h.Path + "\n\n" + h.Content
 		}
 		embeddings, err := m.Embed(ctx, texts)
 		if err != nil {
 			return err
 		}
-		entries := make([]vector.Entry, len(batch))
-		for j, h := range batch {
-			entries[j] = vector.Entry{ID: h.ID, File: id, Vector: embeddings[j]}
-		}
-		if err = e.Index.Chunks.Upsert(entries); err != nil {
+		if err = e.DB.AddVectors(ctx, &vectors, len(batch), vector.Pack(ids, embeddings)); err != nil {
 			return err
 		}
 	}
 	pending := e.pathsBuilt
 	if pending && m.Cfg.Embed.Enabled {
-		if err = e.indexPath(ctx, m, b); err != nil {
+		vec, err := m.Embed(ctx, []string{chunking.PathDocument(b.Path)})
+		if err != nil {
 			if rebuild {
 				return err
 			}
 			slog.Warn("path indexing deferred", "file_id", id, "err", err)
 		} else {
+			vectors.Path = vector.Pack([]string{b.Name}, vec)
 			pending = false
 		}
 	}
-	return e.DB.CommitChunks(ctx, e.gen.ID, b, hits, rebuild, pending)
+	if err = e.DB.CommitChunks(ctx, e.gen.ID, b, hits, &vectors, rebuild, pending); err != nil {
+		return err
+	}
+	if !rebuild {
+		e.Index.Invalidate(id)
+	}
+	return nil
 }
 
 var errDisabled = errors.New("embedding disabled")
-
-func (e *Engine) indexPath(ctx context.Context, m *models.Client, b store.Blob) error {
-	vec, err := m.Embed(ctx, []string{chunking.PathDocument(b.Path)})
-	if err != nil {
-		return err
-	}
-	return e.Index.Paths.Upsert([]vector.Entry{{ID: "path_" + b.Name, File: b.ID, Vector: vec[0]}})
-}
 
 func wait(ctx context.Context, t time.Duration) {
 	select {
@@ -183,9 +187,9 @@ func (e *Engine) repairPath(ctx context.Context, id int64, v []float32) error {
 	if err != nil || b.Status != "ready" || !b.PathPending {
 		return err
 	}
-	if err = e.Index.Paths.Upsert([]vector.Entry{{ID: "path_" + b.Name, File: id, Vector: v}}); err != nil {
+	if err = e.DB.RepairPath(ctx, e.gen.ID, id, vector.Pack([]string{b.Name}, [][]float32{v})); err != nil {
 		return err
 	}
-	_, err = e.DB.Write.ExecContext(ctx, "UPDATE blobs SET path_pending=0,path_retries=0 WHERE id=?", id)
-	return err
+	e.Index.Invalidate(id)
+	return nil
 }

@@ -13,7 +13,6 @@ require (
 	github.com/redis/go-redis/v9 v9.24.1
 	github.com/shirou/gopsutil/v4 v4.26.11
 	github.com/tree-sitter/go-tree-sitter v0.25.0
-	github.com/zvec-ai/zvec-go v0.9.0
 	golang.org/x/sync v0.24.0
 	golang.org/x/sys v0.50.0
 	gopkg.in/natefinch/lumberjack.v2 v2.2.1

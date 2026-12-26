@@ -1,12 +1,16 @@
 # oce-go
 
-[English](README.en.md) · [下载 v0.1.0](https://github.com/lizhian/oce-go/releases/tag/v0.1.0) · [配置](docs/configuration.md) · [运维](docs/operations.md) · [验证记录](docs/validation.md)
+[English](README.en.md) · [下载 v0.2.0](https://github.com/lizhian/oce-go/releases/tag/v0.2.0) · [配置](docs/configuration.md) · [运维](docs/operations.md) · [验证记录](docs/validation.md)
 
 oce-go 是面向个人自用的 Go 代码检索服务。可以让多台设备上的原版 [oce-client](https://github.com/oce-ai/oce-client) 共用一个实例，按工作区检索代码，用 [oce-admin](https://github.com/oce-ai/oce-admin) 配置模型及查看报表。
 
-服务内嵌 PocketBase、SQLite、Zvec 和 Tree-sitter。默认由内存队列调度任务，SQLite 保存待办。需要 Redis 时再设置 `REDIS_URL`。原生程序和 Docker 镜像运行同一服务，服务端无需 Python。
+服务内嵌 PocketBase、SQLite 和 Tree-sitter。SQLite 保存代码与向量，Go 在当前工作区中精确计算余弦相似度。默认由内存队列调度任务，SQLite 保存待办。需要 Redis 时再设置 `REDIS_URL`。原生程序和 Docker 镜像运行同一服务，服务端无需 Python。
 
-**开始前需要一个可用的文本嵌入服务。** 安装包包含向量引擎和解析器，模型由你提供。首次同步会向配置的模型端点发送文件路径和代码片段。使用远程模型前请确认可以发送这些内容，模型服务可能计费。
+**从 v0.1.0 升级时请注意，v0.2.0 改用 SQLite 存储向量。** 已有数据请先[停服备份并离线重建](docs/operations.md#从旧版-oce-go-升级)，重建会重新调用嵌入模型。新目录可直接初始化。
+
+内容和路径向量共享 `VECTOR_CACHE_SIZE_MB=256` MiB 的按需缓存。设为 0 时从 SQLite 分批扫描。在 1 核 1 GiB 上建议使用外部模型，参见[资源配置](docs/configuration.md#向量缓存)。
+
+**开始前需要一个可用的文本嵌入服务。** 安装包包含检索代码和解析器，模型由你提供。首次同步会向配置的模型端点发送文件路径和代码片段。使用远程模型前请确认可以发送这些内容，模型服务可能计费。
 
 ## 用原生程序启动
 
@@ -14,10 +18,10 @@ oce-go 是面向个人自用的 Go 代码检索服务。可以让多台设备上
 
 | 系统 | 选择的包 |
 |---|---|
-| macOS，Apple Silicon | `oce-go-v0.1.0-darwin-arm64.tar.gz` |
-| Linux，x86-64 | `oce-go-v0.1.0-linux-amd64.tar.gz` |
-| Linux，ARM64 | `oce-go-v0.1.0-linux-arm64.tar.gz` |
-| Windows，x86-64 | `oce-go-v0.1.0-windows-amd64.zip` |
+| macOS，Apple Silicon | `oce-go-v0.2.0-darwin-arm64.tar.gz` |
+| Linux，x86-64 | `oce-go-v0.2.0-linux-amd64.tar.gz` |
+| Linux，ARM64 | `oce-go-v0.2.0-linux-arm64.tar.gz` |
+| Windows，x86-64 | `oce-go-v0.2.0-windows-amd64.zip` |
 
 ```sh
 ./oce-go version
@@ -66,10 +70,18 @@ oce-client-mcp --workspace "$demo/work" --state-dir "$demo/mcp" --initial-sync b
 
 ## 使用 Docker
 
-从同一版本的 Release 下载 `compose.yaml` 和与 Linux 容器架构对应的 `docker-linux-amd64` 或 `docker-linux-arm64` 镜像压缩包。可在 Compose 文件旁创建 `.env` 配置模型和密钥。默认端点使用 `host.docker.internal:8994`，需让宿主机上的模型能够接受容器发来的连接。
+从 [v0.2.0 发布页](https://github.com/lizhian/oce-go/releases/tag/v0.2.0) 下载 `compose.yaml`。可在 Compose 文件旁创建 `.env` 配置模型和密钥。默认端点使用 `host.docker.internal:8994`，需让宿主机上的模型能够接受容器发来的连接。
+
+新实例可直接拉取 AMD64 或 ARM64 镜像。已有实例请先按[升级说明](docs/operations.md#从旧版-oce-go-升级)备份并重建。
 
 ```sh
-docker load -i oce-go-v0.1.0-docker-linux-amd64.tar.gz
+OCE_IMAGE=ghcr.io/lizhian/oce-go:v0.2.0 docker compose up -d --no-build --pull always
+```
+
+离线部署可从同一发布页下载对应架构的镜像包。以下以 AMD64 为例，ARM64 请替换文件名中的架构。
+
+```sh
+docker load -i oce-go-v0.2.0-docker-linux-amd64.tar.gz
 docker compose up -d --no-build --pull never
 docker compose logs --tail 20 oce
 ```
@@ -80,11 +92,11 @@ docker compose logs --tail 20 oce
 export OCE_API_KEY="$(docker compose exec -T oce sed -n 's/^API_KEY=//p' /home/oce/.oce-go/.env)"
 ```
 
-源码目录下也可以直接运行 `docker compose up -d --build`。默认宿主仅发布 `127.0.0.1:8986`，数据保存在命名卷 `oce-data`。详见[容器部署、停机备份与恢复](docs/operations.md)。
+源码目录下也可以直接运行 `OCE_IMAGE=oce-go:local docker compose up -d --build`。默认宿主仅发布 `127.0.0.1:8986`，数据保存在命名卷 `oce-data`。详见[容器部署、停机备份与恢复](docs/operations.md)。
 
 ## 管理面板
 
-从当前源码构建后，打开 [http://127.0.0.1:8986/ui/](http://127.0.0.1:8986/ui/) 即可管理本机服务，根路径也会跳转到这里。**已发布的 v0.1.0 归档和镜像早于这项功能**，要使用内嵌面板请从当前分支运行 `make build` 或用 `docker build -t oce-go:local .` 构建，再设置 `OCE_IMAGE=oce-go:local` 启动 Compose。
+v0.2.0 的原生包和容器镜像均内嵌管理面板。打开 [http://127.0.0.1:8986/ui/](http://127.0.0.1:8986/ui/) 即可管理本机服务，根路径也会跳转到这里。
 
 默认面板源码在 `internal/api/panel/`，由 Go 编译进可执行文件。界面包含概览、左右分栏的八类报表、模型凭据、队列维护和 GC 预览与执行。构建和运行都不依赖外部前端仓库、Node.js、CDN 或在线站点。面板只访问同源服务，登录页默认记住密钥 30 天，点击「退出」或到期后立即清除。建议设置独立的 `ADMIN_API_KEY`，留空时沿用 `API_KEY`。管理操作始终需要鉴权，PocketBase 后台与通用 CRUD 接口保持关闭。若数据目录下存在 `ui/index.html`，该目录会覆盖内嵌面板，移走后重启即可恢复。跨域访问才需配置 `CORS_ORIGINS`。
 
@@ -94,7 +106,7 @@ export OCE_API_KEY="$(docker compose exec -T oce sed -n 's/^API_KEY=//p' /home/o
 
 ## 构建和维护
 
-使用 Go 1.27、C 编译器和 Make。在 macOS 或 Linux 上运行以下命令。构建时会下载并校验固定版本的 Zvec 和语法包，之后运行无需下载原生依赖。
+使用 Go 1.27、C 编译器和 Make。在 macOS 或 Linux 上运行以下命令。构建时会下载并校验固定版本的语法包，之后运行无需下载原生依赖。
 
 ```sh
 make build
@@ -103,7 +115,7 @@ make race
 ./bin/oce-go version
 ```
 
-Windows 和无 Make 环境请参阅[构建说明](docs/validation.md)。`oce-go optimize` 可在批量同步后停服整理索引。更换模型、维度、分块规则或建库参数时，先备份再用 `oce-go reindex` 离线重建。
+Windows 和无 Make 环境请参阅[构建说明](docs/validation.md)。`oce-go optimize` 可在批量同步后停服优化 SQLite 并校验向量。更换模型、维度、分块规则或路径索引开关时，先备份再用 `oce-go reindex` 离线重建。
 
 - [架构与检索流程](docs/architecture.md) 说明文件寻址、工作区边界、后台任务和分批向量搜索。
 - [HTTP 接口](docs/api.md) 列出 28 项操作、所需密钥和主要错误。

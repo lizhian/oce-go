@@ -1,7 +1,6 @@
-GOFLAGS := -tags=purego
 CGO_ENABLED := 1
-export GOFLAGS CGO_ENABLED
-bundle := internal/native/assets/$(shell go env GOOS)-$(shell go env GOARCH).zip
+export CGO_ENABLED
+bundle := internal/native/assets/$(shell go env GOOS)-$(shell go env GOARCH)-grammars.zip
 
 .PHONY: prepare build test race
 prepare: $(bundle)

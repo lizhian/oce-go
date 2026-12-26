@@ -1,7 +1,6 @@
 package native_test
 
 import (
-	"os"
 	"path/filepath"
 	"testing"
 
@@ -34,14 +33,5 @@ func TestOfflineLoad(t *testing.T) {
 		}
 		tree.Close()
 		p.Close()
-	}
-	if err = os.WriteFile(lib.Zvec, []byte("damaged"), 0600); err != nil {
-		t.Fatal(err)
-	}
-	if _, err = native.Load(root); err != nil {
-		t.Fatal(err)
-	}
-	if info, err := os.Stat(lib.Zvec); err != nil || info.Size() < 10000 {
-		t.Fatal("cache not repaired", err)
 	}
 }

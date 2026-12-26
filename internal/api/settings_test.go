@@ -13,7 +13,6 @@ import (
 	"github.com/lizhian/oce-go/internal/native"
 	"github.com/lizhian/oce-go/internal/store"
 	"github.com/lizhian/oce-go/internal/testutil"
-	"github.com/lizhian/oce-go/internal/vector"
 )
 
 func TestAdminSettings(t *testing.T) {
@@ -40,8 +39,6 @@ func TestAdminSettings(t *testing.T) {
 	cfg.Rerank.Endpoint = "https://example.com/rerank?token=private-token"
 	libs, err := native.Load(filepath.Join(dir, "runtime"))
 	check(err)
-	check(vector.Init(libs.Zvec))
-	defer vector.Shutdown()
 	var db *store.DB
 	var e *engine.Engine
 	var handler http.Handler
@@ -96,13 +93,30 @@ func TestAdminSettings(t *testing.T) {
 		for _, f := range out.Settings {
 			result[f["key"].(string)] = f
 		}
-		if len(result) != 89 || len(out.Settings) != len(result) {
+		if len(result) != 87 || len(out.Settings) != len(result) {
 			t.Fatal("missing or duplicate settings", len(result))
 		}
 		return result
 	}
 	const top = "RETRIEVAL_DEFAULT_TOP_K"
 	all := settings("")
+	settings(`{"VECTOR_CACHE_SIZE_MB":0}`)
+	if e.Index.Stats().Capacity != 0 {
+		t.Fatal("cache did not shut down")
+	}
+	settings(`{"VECTOR_CACHE_SIZE_MB":64}`)
+	if e.Index.Stats().Capacity != 64<<20 {
+		t.Fatal("cache resize failed")
+	}
+	request("PATCH", path, cfg.AdminKey, `{"VECTOR_CACHE_SIZE_MB":-1}`, 422)
+	start()
+	if e.Index.Stats().Capacity != 64<<20 {
+		t.Fatal("cache size not persisted")
+	}
+	settings(`{"VECTOR_CACHE_SIZE_MB":null}`)
+	if e.Index.Stats().Capacity != int64(cfg.Vector.CacheMB)<<20 {
+		t.Fatal("cache default not restored")
+	}
 	if all[top]["value"] != 42.0 || all[top]["editable"] != true || all[top]["max"] != 200.0 ||
 		all["RERANK_API_KEY"]["value"] != "••••••••" || all["PORT"]["editable"] != false || all["EMBED_MODEL"]["mode"] != "reindex" || all["ADMIN_API_KEY"]["mode"] != "secret" {
 		t.Fatal("wrong settings metadata")

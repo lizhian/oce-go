@@ -604,15 +604,24 @@ const reports = {
         [
           { label: '数据目录', value: bytes(d.data_dir_total_bytes) },
           { label: 'SQLite 表', value: bytes(d.total_table_bytes) },
-          { label: '向量目录', value: bytes(d.vector?.file_bytes) },
+          { label: '其中向量表', value: bytes(d.vector?.file_bytes) },
         ],
         null,
         host,
       )
+      const cache = d.vector?.cache
+      if (cache) {
+        const accesses = cache.hits + cache.misses
+        kpiStrip('向量缓存', [
+          { label: '已用 / 上限', value: bytes(cache.used_bytes) + ' / ' + bytes(cache.capacity_bytes) },
+          { label: '文件命中率', value: accesses ? (cache.hits / accesses * 100).toFixed(1) + '%' : '—' },
+          { label: '淘汰次数', value: fmt(cache.evictions) },
+        ], null, host)
+      }
       const split = el('div', null, 'p-grid-2')
       host.append(split)
-      tablePanel(split, 'Zvec 集合', d.vector?.collections, [
-        { label: '集合', key: 'name', cls: 'is-mono' },
+      tablePanel(split, '向量索引', d.vector?.collections, [
+        { label: '索引', key: 'name', cls: 'is-mono' },
         { label: '向量数', cls: 'is-num', render: (x) => fmt(x.rows) },
         {
           label: '向量估算',

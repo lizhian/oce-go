@@ -7,7 +7,6 @@ import (
 	"errors"
 	"fmt"
 	"log/slog"
-	"path/filepath"
 
 	"github.com/lizhian/oce-go/internal/chunking"
 	"github.com/lizhian/oce-go/internal/config"
@@ -56,32 +55,19 @@ func Reindex(ctx context.Context, c config.Config, db *store.DB, lib *native.Lib
 			err = errors.Join(err, db.InterruptBuilds(context.WithoutCancel(ctx)))
 		}
 	}()
-	dir := filepath.Join(c.Dir, "vectors")
-	pair, err := vector.Open(dir, g.ID, p.vectorConfig(), true)
-	if err != nil {
-		return err
-	}
-	e := Engine{DB: db, Index: pair, gen: g, chunker: chunking.Chunker{Settings: c.Chunk, Languages: lib.Languages}, pathsBuilt: p.Paths}
+	e := Engine{DB: db, gen: g, chunker: chunking.Chunker{Settings: c.Chunk, Languages: lib.Languages}, pathsBuilt: p.Paths}
 	for i, id := range ids {
 		if err = e.index(ctx, m, id, true); err != nil {
-			return errors.Join(fmt.Errorf("file %d: %w", id, err), pair.Close())
+			return fmt.Errorf("file %d: %w", id, err)
 		}
 		if (i+1)%100 == 0 {
 			slog.Info("reindex progress", "indexed", i+1, "files", len(ids))
 		}
 	}
-	if err = errors.Join(optimize(ctx, pair), pair.Close()); err != nil {
+	if err = inventory(ctx, db, g.ID, p, beforeActivation); err != nil {
 		return err
 	}
-	check, err := vector.Open(dir, g.ID, p.vectorConfig(), false)
-	if err != nil {
-		return err
-	}
-	err = inventory(ctx, db, g.ID, check, p.Paths, beforeActivation)
-	if err == nil {
-		err = probeIndex(ctx, db, g.ID, check, probe)
-	}
-	if err = errors.Join(err, check.Close()); err != nil {
+	if err = probeIndex(ctx, db, g.ID, vector.New(db, g.ID, p.Dimensions, 0), probe); err != nil {
 		return err
 	}
 	if err = db.Activate(ctx, g, true); err != nil {
@@ -91,7 +77,7 @@ func Reindex(ctx context.Context, c config.Config, db *store.DB, lib *native.Lib
 	return nil
 }
 
-// Estimate from the previous generation. Graphs, the WAL and temporary files
+// Estimate from the previous generation. The WAL and temporary files
 // require additional space. A new chunking profile can change the row count.
 func preflight(ctx context.Context, db *store.DB, dir string, p profile, ids []int64) error {
 	var chunks uint64
@@ -128,7 +114,7 @@ func probeIndex(ctx context.Context, db *store.DB, gen string, pair *vector.Pair
 	if err != nil {
 		return err
 	}
-	hits, err := pair.Chunks.Search(ctx, probe, []int64{sample}, 1, 64, false)
+	hits, err := pair.Chunks.Search(ctx, probe, []int64{sample}, 1)
 	if err != nil {
 		return err
 	}
@@ -139,7 +125,7 @@ func probeIndex(ctx context.Context, db *store.DB, gen string, pair *vector.Pair
 }
 
 // Optimize runs on demand after a bulk sync without re-embedding any files.
-func Optimize(ctx context.Context, db *store.DB, dir string) error {
+func Optimize(ctx context.Context, db *store.DB) error {
 	gen, err := db.Active(ctx)
 	if errors.Is(err, sql.ErrNoRows) {
 		return errors.New("no active index to optimize")
@@ -151,31 +137,11 @@ func Optimize(ctx context.Context, db *store.DB, dir string) error {
 	if err = json.Unmarshal([]byte(gen.Config), &p); err != nil {
 		return err
 	}
-	pair, err := vector.Open(filepath.Join(dir, "vectors"), gen.ID, p.vectorConfig(), false)
-	if err != nil {
+	if p.Format != vectorFormat {
+		return ErrReindex
+	}
+	if _, err = db.Write.ExecContext(ctx, "PRAGMA optimize"); err != nil {
 		return err
 	}
-	if err = optimize(ctx, pair); err == nil {
-		err = inventory(ctx, db, gen.ID, pair, p.Paths, offlineCheck)
-	}
-	return errors.Join(err, pair.Close())
-}
-
-func optimize(ctx context.Context, pair *vector.Pair) error {
-	for _, index := range []*vector.Index{pair.Chunks, pair.Paths} {
-		if err := ctx.Err(); err != nil {
-			return err
-		}
-		n, err := index.Count()
-		if err != nil {
-			return err
-		}
-		if n > 0 {
-			slog.Info("optimizing Zvec collection", "vectors", n)
-			if err := index.Optimize(); err != nil {
-				return err
-			}
-		}
-	}
-	return nil
+	return inventory(ctx, db, gen.ID, p, offlineCheck)
 }

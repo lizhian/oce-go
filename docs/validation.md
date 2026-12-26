@@ -1,8 +1,34 @@
-# v0.1.0 验收与复现
+# 验收与复现
 
 [开始使用](../README.md) · [开发计划](../DEVELOPMENT_PLAN.md) · [CI](https://github.com/lizhian/oce-go/actions/workflows/ci.yml) · [发布记录](https://github.com/lizhian/oce-go/releases)
 
-以下记录说明测试输入、对照方式和结论边界。安装包与镜像按提交打包，发布说明中列出发行提交、对应 CI、校验文件和实际下载复测结果。
+## SQLite 向量检索
+
+本轮使用 Apple M1 Pro 上的 Linux ARM64 容器，绑定单个 vCPU，CPU 配额 1，内存 1 GiB，禁用交换。设置 `GOMAXPROCS=1` 和 `GOMEMLIMIT=420MiB`。这一上限仅约束容器，宿主机的操作系统和模型不在内。
+
+### 召回耗时
+
+[原始记录](validation/sqlite-linux-arm64.jsonl) 使用合成的 1024 维 FP32 向量，每 10 个代码块另存 1 条路径向量。每档重开数据库，在已知范围内对 12 条独立查询计算穷举参考。计时只覆盖内容 Top-30，范围包含该档的所有文件，排除模型、工作区解析、正文回查和重排。以下为 3 并发。
+
+| 内容向量 | 缓存 MiB | GOGC | 请求数 | P50 ms | P95 ms |
+|---:|---:|---:|---:|---:|---:|
+| 10,000 | 256 | 100 | 48 | 13.8 | 14.3 |
+| 50,000 | 256 | 100 | 48 | 70.3 | 113.3 |
+| 50,000 独立复测 | 256 | 100 | 192 | 70.3 | 71.1 |
+| 100,000 | 256 | 100 | 48 | 270.8 | 280.3 |
+| 100,000 | 0 | 300 | 48 | 420.4 | 467.4 |
+
+5 万条首轮 P95 高于 100 ms 目标，增大样本后达标。直读会反复分配驱动缓冲区，较高的 GOGC 用更多堆空间减少回收次数。开发中使用默认 GOGC 的直读结果曾超过 650 ms，表中直读与缓存组的 GC 设置不同。所有范围的 Recall@10、Recall@30 均为 1。混合读写检查允许分数绝对误差 0.000002，接近同分的名次差异见 `roundoff_ties`。
+
+### 完整服务和旧版对照
+
+- Linux ARM64 本地镜像预置 10 万条合成内容向量和 1 万条路径向量，缓存 256 MiB，GOGC 100，单个后台工作者。固定 checkpoint 连续 3 并发检索 48 次，同时上传 60 个额外文件。HTTP 返回的服务内耗时 P50 329 ms、P95 340 ms。上传文件均已写入两类索引，进程峰值 RSS 597 MiB，容器无 OOM。使用回环地址上的固定模型响应，关闭重排。预置数据使用相同单位向量，结果只用来验证资源与隔离。
+- 使用下文固定的 Flask 和 CC Switch 仓库与 ONNX 模型。改造前的本地程序与当前源码分别新建数据库，复用同一份逐文本向量缓存。200 题的前十文件列表与次序一致。两个版本的 Top-1 分别是 47 和 29，平均 nDCG@10 分别为 0.59393 和 0.33542。CC Switch 两版都比历史发布记录低约 0.00018。当前版本与历史记录的 9,030 条块实例摘要一致。
+- 旧程序创建临时库并保存工作区和面板覆盖项。新版首次启动拒绝直接读取旧索引，模型请求计数未增加。离线重建、检查并启动后，原 checkpoint 返回相同文本，非索引设置和旧向量目录保留。
+
+## v0.1.0 历史验收
+
+以下 T1 至 T7 记录对应旧版发行包，供对照历史结果使用。文末的构建和复现命令适用于当前源码。
 
 ## 固定基线
 
@@ -76,14 +102,14 @@
 
 ### Go 服务和原生依赖
 
-使用 Go 1.27 和目标平台上的 C 编译器。Windows 可使用带 GCC 的 64 位 MinGW 环境。构建清单见 [tools/prepare](https://github.com/lizhian/oce-go/blob/main/tools/prepare/main.go)。Go SDK 的默认 CGO 路径需要额外 Zvec 头文件。这里显式让 Zvec 使用 `purego`，同时保留 Tree-sitter 所需的 CGO。使用 Make 会自动添加标签，第一次构建会下载并核验本机平台归档。
+使用 Go 1.27 和目标平台上的 C 编译器。Windows 可使用带 GCC 的 64 位 MinGW 环境。构建清单见 [tools/prepare](https://github.com/lizhian/oce-go/blob/main/tools/prepare/main.go)。Tree-sitter 需要 CGO。第一次构建会下载并核验本机平台的语法归档。
 
 ```sh
 make build
 make test
 make race
 go mod verify
-GOFLAGS=-tags=purego CGO_ENABLED=1 go vet ./...
+CGO_ENABLED=1 go vet ./...
 python3 tests/smoke.py
 ```
 
@@ -91,7 +117,6 @@ Windows PowerShell 等无 Make 的环境执行以下等价命令。
 
 ```powershell
 $env:CGO_ENABLED = '1'
-$env:GOFLAGS = '-tags=purego'
 go run ./tools/prepare
 go build -trimpath -o bin/oce-go.exe ./cmd/oce-go
 go test ./...
@@ -99,7 +124,7 @@ $env:OCE_BIN = 'bin/oce-go.exe'
 python tests/smoke.py
 ```
 
-离线构建可将清单中对应平台的两个已下载原始归档放入 `OCE_BUILD_CACHE` 指定目录，并预先准备 Go 模块缓存。已发布的程序不需要这些步骤。
+离线构建可将清单中对应平台的语法包原始归档放入 `OCE_BUILD_CACHE` 指定目录，并预先准备 Go 模块缓存。已发布的程序不需要这些步骤。
 
 ### 协议与双端
 
@@ -135,8 +160,11 @@ python tests/reference/compare.py
 
 ```sh
 make prepare
-CGO_ENABLED=1 GOFLAGS=-tags=purego go build -trimpath -o bin/vectorbench ./tools/vectorbench
-bin/vectorbench -sizes 100000,500000,1000000 -queries 24 -n 48 -mixed > results.jsonl
+CGO_ENABLED=1 go build -trimpath -o bin/vectorbench ./tools/vectorbench
+export GOMAXPROCS=1 GOMEMLIMIT=420MiB
+GOGC=100 bin/vectorbench -sizes 10000,50000,100000 -queries 12 -n 48 -mixed
+GOGC=100 bin/vectorbench -sizes 50000 -queries 12 -n 192
+GOGC=300 bin/vectorbench -sizes 100000 -queries 12 -n 48 -cache 0
 ```
 
-测试在临时目录建立真实 Zvec 索引，正常结束自动清理。准备充足的临时空间和维护时间。先用 `-sizes 10000,50000 -queries 6 -n 16` 检查机器环境。
+工具使用独立的临时 SQLite 库，正常结束自动清理。运行时需另行设置容器的 CPU、内存和交换限制。输出的 `disk_bytes` 包含临时数据库中的元数据，`peak_rss` 是整个基准进程每 50 ms 采样的累计峰值。

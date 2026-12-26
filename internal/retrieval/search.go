@@ -3,6 +3,7 @@ package retrieval
 import (
 	"cmp"
 	"context"
+	"errors"
 	"log/slog"
 	"slices"
 	"strings"
@@ -136,7 +137,7 @@ func (s Searcher) search(ctx context.Context, query string, files []int64, opts 
 			if err != nil {
 				break
 			}
-			paths, err := s.Index.Paths.Search(ctx, q, files, 20, 64, false)
+			paths, err := s.Index.Paths.Search(ctx, q, files, 20)
 			if err != nil {
 				slog.Warn("path recall unavailable", "err", err)
 				break
@@ -176,7 +177,7 @@ func (s Searcher) search(ctx context.Context, query string, files []int64, opts 
 	trace.ExactCount = len(exact)
 	hits := fuse(dense, cfg)
 	if a.PathBoosted {
-		hits, err = s.boost(ctx, hits, pathScores, cfg.PathBoostWeight)
+		hits, err = s.boost(ctx, hits, pathScores, cfg.PathBoostWeight, files)
 		if err != nil {
 			return nil, a, trace, err
 		}
@@ -234,7 +235,7 @@ func (s Searcher) recall(ctx context.Context, c config.Config, files []int64, va
 				if err != nil {
 					return err
 				}
-				result, err := s.Index.Chunks.Search(ctx, v, files, k, c.Vector.HNSWEFSearch, false)
+				result, err := s.Index.Chunks.Search(ctx, v, files, k)
 				if err != nil {
 					return err
 				}
@@ -254,6 +255,9 @@ func (s Searcher) recall(ctx context.Context, c config.Config, files []int64, va
 					return err
 				}
 				for j := range hits {
+					if _, ok := slices.BinarySearch(files, hits[j].File); !ok {
+						return errors.New("content vector outside workspace; run reindex")
+					}
 					hits[j].Score = scores[hits[j].ID]
 				}
 				groups[i] = hits
@@ -267,7 +271,7 @@ func (s Searcher) recall(ctx context.Context, c config.Config, files []int64, va
 	}
 	return out, nil
 }
-func (s Searcher) boost(ctx context.Context, hits []Hit, scores map[string]float64, weight float64) ([]Hit, error) {
+func (s Searcher) boost(ctx context.Context, hits []Hit, scores map[string]float64, weight float64, files []int64) ([]Hit, error) {
 	covered := map[string]bool{}
 	for j, h := range hits {
 		hits[j].Score += weight * scores[h.Name]
@@ -286,6 +290,9 @@ func (s Searcher) boost(ctx context.Context, hits []Hit, scores map[string]float
 			return nil, err
 		}
 		for _, h := range more {
+			if _, ok := slices.BinarySearch(files, h.File); !ok {
+				return nil, errors.New("path vector outside workspace; run reindex")
+			}
 			h.Score = scores[h.Name]
 			hits = append(hits, h)
 		}

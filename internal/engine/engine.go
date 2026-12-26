@@ -9,7 +9,6 @@ import (
 	"errors"
 	"fmt"
 	"log/slog"
-	"path/filepath"
 	"sync"
 	"sync/atomic"
 	"time"
@@ -53,7 +52,7 @@ type Engine struct {
 
 type profile struct {
 	Model, EndpointHash, Instruction string
-	Dimensions, M, Construction      int
+	Dimensions                       int
 	MaxInputChars, InputOverlapChars int
 	Chunk                            config.Chunking
 	Paths                            bool
@@ -63,17 +62,15 @@ type profile struct {
 func fingerprint(c config.Config) profile {
 	return profile{
 		Model: c.Embed.Model, EndpointHash: store.Hash(c.Embed.Endpoint), Instruction: c.Embed.QueryInstruction,
-		Dimensions: c.Embed.Dimensions, M: c.Vector.HNSWM, Construction: c.Vector.HNSWEFConstruction,
+		Dimensions:    c.Embed.Dimensions,
 		MaxInputChars: c.Embed.MaxInputChars, InputOverlapChars: c.Embed.InputOverlapChars,
-		Chunk: c.Chunk, Paths: c.Search.PathIndexEnabled, Format: "cast-1.14.3-v1",
+		Chunk: c.Chunk, Paths: c.Search.PathIndexEnabled, Format: vectorFormat,
 	}
 }
-func (p profile) vectorConfig() vector.Config {
-	return vector.Config{Dimensions: p.Dimensions, M: p.M, Construction: p.Construction}
-}
 
-// Open expects the caller to hold an exclusive data directory lock and
-// initialize the verified Zvec library before accessing any collection.
+const vectorFormat = "cast-1.14.3-sqlite-fp32-v1"
+
+// Open expects the caller to hold the exclusive data directory lock.
 func Open(ctx context.Context, base config.Config, db *store.DB, libs *native.Libraries) (*Engine, error) {
 	c, saved, err := db.LoadSettings(ctx, base)
 	if err != nil {
@@ -103,23 +100,35 @@ func Open(ctx context.Context, base config.Config, db *store.DB, libs *native.Li
 		}
 	}
 	state.Models = m
-	profile := fingerprint(m.Cfg)
+	var stored profile
 	e.gen, err = db.Active(ctx)
 	create := errors.Is(err, sql.ErrNoRows)
 	if create {
-		e.gen, err = db.BeginGeneration(ctx, store.Manifest(profile))
+		stored = fingerprint(m.Cfg)
+		e.gen, err = db.BeginGeneration(ctx, store.Manifest(stored))
 	} else if err == nil {
-		if err = json.Unmarshal([]byte(e.gen.Config), &profile); err != nil {
+		if err = json.Unmarshal([]byte(e.gen.Config), &stored); err != nil {
 			return nil, err
 		}
 	}
 	if err != nil {
 		return nil, err
 	}
-	e.Index, err = vector.Open(filepath.Join(c.Dir, "vectors"), e.gen.ID, profile.vectorConfig(), create)
-	if err != nil {
-		return nil, fmt.Errorf("open vector index (use reindex to rebuild): %w", err)
+	if !create && stored.Format != vectorFormat {
+		var populated bool
+		if err = db.Read.QueryRowContext(ctx, "SELECT EXISTS(SELECT 1 FROM blobs WHERE kind='text')").Scan(&populated); err != nil {
+			return nil, err
+		}
+		if populated {
+			return nil, fmt.Errorf("legacy vector storage detected; back up your data before rebuilding (embedding charges may apply): %w", ErrReindex)
+		}
+		stored = fingerprint(m.Cfg)
+		e.gen.Config = store.Manifest(stored)
+		if _, err = db.Write.ExecContext(ctx, "UPDATE generations SET config=? WHERE id=?", e.gen.Config, e.gen.ID); err != nil {
+			return nil, err
+		}
 	}
+	e.Index = vector.New(db, e.gen.ID, stored.Dimensions, c.Vector.CacheMB)
 	if create {
 		if err = db.Activate(ctx, e.gen, false); err != nil {
 			return nil, err
@@ -146,7 +155,7 @@ func Open(ctx context.Context, base config.Config, db *store.DB, libs *native.Li
 	if err = e.resumeDeletes(ctx); err != nil {
 		return nil, err
 	}
-	if err = inventory(ctx, db, e.gen.ID, e.Index, profile.Paths, onStartup); err != nil {
+	if err = inventory(ctx, db, e.gen.ID, stored, onStartup); err != nil {
 		return nil, err
 	}
 	pending, err := db.Pending(ctx)
@@ -177,9 +186,6 @@ func (e *Engine) Close() error {
 	if e.Queue != nil {
 		err = e.Queue.Close()
 	}
-	if e.Index != nil {
-		err = errors.Join(err, e.Index.Close())
-	}
 	if e.Metrics != nil {
 		e.Metrics.Close()
 	}
@@ -198,7 +204,7 @@ func (e *Engine) compatible(ctx context.Context, c config.Config) error {
 	if err := json.Unmarshal([]byte(e.gen.Config), &prev); err != nil {
 		return err
 	}
-	if prev.Dimensions == fp.Dimensions && prev.M == fp.M && prev.Construction == fp.Construction {
+	if prev.Dimensions == fp.Dimensions {
 		res, err := e.DB.Write.ExecContext(ctx, `UPDATE generations SET config=? WHERE id=? AND NOT EXISTS (SELECT 1 FROM blobs WHERE kind='text')`, store.Manifest(fp), e.gen.ID)
 		if err != nil {
 			return err

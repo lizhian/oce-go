@@ -36,7 +36,7 @@
 - “面板”表示可在设置页保存并即时生效，生效中的凭据覆盖此字段时除外。文件和环境变量的修改在重启后生效。表中“重建”表示已有文本索引时还需运行 `oce-go reindex`。
 - “可重载”表示相应模型凭据可通过管理端更新。配置文件本身不会被热读取。现有索引与新凭据不兼容时拒绝切换。
 - “评测”表示可通过 `/admin/bench/retrieval-config` 临时更新，重启后还原。仅在显式设置 `OCE_BENCH_HOT_CONFIG=allow` 时开放。管理密钥始终必需。凭据覆盖的参数以实际选中的凭据为准。
-- 兼容接口里的 `milvus.hnsw_ef_search` 映射到 Zvec，`flags` 控制两种重排开关。路径索引在启动时未建，则无法通过热更新打开。持久更改路径索引开关需要重建。
+- 兼容接口里的 `milvus.hnsw_ef_search` 仅校验并回显，不参与精确检索，`flags` 控制两种重排开关。路径索引在启动时未建，则无法通过热更新打开。持久更改路径索引开关需要重建。
 - `EMBED_INPUT_OVERLAP_CHARS` 必须小于 `EMBED_MAX_INPUT_CHARS`。`CHUNK_RECURSIVE_OVERLAP` 必须小于 `CHUNK_RECURSIVE_SIZE`。文件日志轮换用正整数 MB，保留期用正整数 days 或 files。
 - Compose 的 `OCE_IMAGE` 和 `OCE_PORT` 只影响镜像名和宿主端口。容器内固定监听 `0.0.0.0:8986`。宿主机地址默认使用 `host.docker.internal`。其余 Compose 配置可在同目录的私有 `.env` 中传入。
 
@@ -141,13 +141,21 @@
 | `RETRIEVAL_INTENT_PROVIDER_MIN_CONFIDENCE` | `0.6` | 数值 ≥0.0 ≤1.0 | 面板、评测 |
 | `RETRIEVAL_INTENT_PROVIDER_CACHE_SIZE` | `1024` | 整数 ≥0 ≤65536 | 面板、评测 |
 
-### Zvec
+### 向量缓存
 
 | 名称 | 默认值 | 类型或范围 | 生效方式 |
 |---|---|---|---|
-| `ZVEC_HNSW_M` | `32` | 整数 ≥4 ≤64 | 重建 |
-| `ZVEC_HNSW_EF_CONSTRUCTION` | `512` | 整数 ≥8 ≤512 | 重建 |
-| `ZVEC_HNSW_EF_SEARCH` | `512` | 整数 ≥8 ≤2048 | 面板、评测 |
+| `VECTOR_CACHE_SIZE_MB` | `256` | 整数 0–1048576，单位 MiB | 面板 |
+
+两类向量共享预算，按文件加载。缩小容量会淘汰最近最少使用的文件。设为 0 会清空 Go 缓存，后续从 SQLite 分批读取。调整容量无需重建或重新调用模型。缓存包含向量、标识符及管理开销估算，进程还需为 SQLite、解析、模型响应和在途请求留出内存。
+
+**1 核 1 GiB 示例。** 使用外部模型，在服务配置中设置 `WORKER_CONCURRENCY=1`，从默认 256 MiB 缓存开始。若整机还运行其他进程，可先降到 128 MiB。建议从以下启动参数开始观察实际 RSS、查询延迟和缓存命中率。
+
+```sh
+GOMAXPROCS=1 GOMEMLIMIT=420MiB ./oce-go serve
+```
+
+Go 运行时在程序读取数据目录的 `.env` 之前启动。原生部署应在进程环境中设置上述变量，Compose 可用项目目录的 `.env` 注入。Go 内存软限制不能替代容器的内存上限。若多个请求同时使用查询拆分，实际扫描次数可能超过请求数。
 
 ### 队列
 

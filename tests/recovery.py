@@ -283,7 +283,7 @@ def run(base, model):
             post("/find-missing", {"mem_object_names": batch})["nonindexed_blob_names"]
             == batch[:1]
         )
-    # SQLite commit fails after both native writes. The retry must be
+    # Fail the transaction after vector writes. The retry must be
     # idempotent and must leave exactly one set of vectors.
     with sqlite3.connect(db) as con:
         con.execute("""create trigger fail_commit before update of status on blobs
@@ -306,6 +306,11 @@ def run(base, model):
             == "The following code sections were retrieved:"
         ), blank
     with sqlite3.connect(db) as con:
+        for table in ("chunk_vectors", "path_vectors", "blob_chunks"):
+            assert con.execute(
+                f"select count(*) from {table} where file_id=(select id from blobs where name=?)",
+                batch[:1],
+            ).fetchone() == (0,)
         con.execute("drop trigger fail_commit")
     with e2e.service(data, dict(env, WORKER_MAX_RETRIES="1")):
         assert post("/batch-upload", {"blobs": files[:1]})["blob_names"] == batch[:1]
@@ -348,7 +353,7 @@ def run(base, model):
         else:
             raise TimeoutError("path repair")
     check = cli("doctor", env)
-    assert check.returncode == 0 and "(0 uncommitted)" in check.stdout, check
+    assert check.returncode == 0 and "Verified 2 chunk vectors and 3 path vectors" in check.stdout, check
     # Simulate a crash after a GC tombstone has been committed.
     with sqlite3.connect(db) as con:
         con.execute("update blobs set status='deleting' where name=?", name)

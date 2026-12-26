@@ -5,6 +5,7 @@ package main
 import (
 	"cmp"
 	"context"
+	"database/sql"
 	"encoding/json"
 	"flag"
 	"fmt"
@@ -22,7 +23,7 @@ import (
 	"sync/atomic"
 	"time"
 
-	"github.com/lizhian/oce-go/internal/native"
+	"github.com/lizhian/oce-go/internal/store"
 	"github.com/lizhian/oce-go/internal/vector"
 	"github.com/shirou/gopsutil/v4/process"
 )
@@ -73,13 +74,13 @@ func main() {
 	}
 }
 func run() error {
-	sizes := flag.String("sizes", "100000,500000,1000000", "ascending multiples of 10")
+	sizes := flag.String("sizes", "10000,50000,100000", "ascending multiples of 10")
 	queries := flag.Int("queries", 12, "independent query vectors")
 	iterations := flag.Int("n", 32, "timed queries per concurrency level")
-	ef := flag.Int("ef", 512, "HNSW query ef")
+	cache := flag.Int("cache", 256, "shared cache capacity in MiB")
 	mixed := flag.Bool("mixed", false, "include exact checks and concurrent writes, deletions and reads")
 	flag.Parse()
-	if *queries < 1 || *iterations < 1 {
+	if *cache < 0 || *queries < 1 || *iterations < 1 {
 		return fmt.Errorf("positive queries and n required")
 	}
 	root, err := os.MkdirTemp("", "oce-go-bench-")
@@ -87,25 +88,19 @@ func run() error {
 		return err
 	}
 	defer os.RemoveAll(root)
-	lib, err := native.Load(filepath.Join(root, "runtime"))
-	if err != nil {
-		return err
-	}
-	if err = vector.Init(lib.Zvec); err != nil {
-		return err
-	}
-	defer vector.Shutdown()
-	cfg := vector.Config{Dimensions: dims, M: 32, Construction: 512}
-	dir := filepath.Join(root, "index")
-	pair, err := vector.Open(dir, "bench", cfg, true)
+	dir := filepath.Join(root, "pb_data")
+	db, err := store.Open(dir)
 	if err != nil {
 		return err
 	}
 	defer func() {
-		if pair != nil {
-			pair.Close()
+		if db != nil {
+			db.Close()
 		}
 	}()
+	if _, err = db.Write.Exec("INSERT INTO generations VALUES('bench','{}',0,'current',1)"); err != nil {
+		return err
+	}
 	proc, err := process.NewProcess(int32(os.Getpid()))
 	if err != nil {
 		return err
@@ -121,7 +116,7 @@ func run() error {
 			select {
 			case <-ctx.Done():
 				return
-			case <-time.After(500 * time.Millisecond):
+			case <-time.After(50 * time.Millisecond):
 			}
 		}
 	}()
@@ -130,7 +125,7 @@ func run() error {
 	for i := range vectors {
 		vectors[i] = sample(20_000_000 + i*71)
 	}
-	write(record{"system": runtime.GOOS + "/" + runtime.GOARCH, "go": runtime.Version(), "dim": dims, "queries": len(vectors), "ef": *ef})
+	write(record{"system": runtime.GOOS + "/" + runtime.GOARCH, "go": runtime.Version(), "dim": dims, "queries": len(vectors), "cache_mb": *cache})
 	count := 0
 	truthByScope := map[int][][]vector.Hit{}
 	for _, size := range strings.Split(*sizes, ",") {
@@ -141,15 +136,12 @@ func run() error {
 		start := time.Now()
 		var writes time.Duration
 		for count < target {
-			var batch, paths []vector.Entry
+			var batch [][]float32
 			for len(batch) < 500 && count < target {
 				v := sample(count)
-				batch = append(batch, vector.Entry{ID: key(count), File: file(count), Vector: v})
+				batch = append(batch, v)
 				for j, q := range vectors {
 					truth[j] = exact(truth[j], count, q, v)
-				}
-				if count%10 == 0 {
-					paths = append(paths, vector.Entry{ID: "path_" + key(count), File: file(count), Vector: sample(40_000_000 + count)})
 				}
 				count++
 				if count == 10000 || count == 100000 || count == 500000 || count == target {
@@ -161,10 +153,16 @@ func run() error {
 				}
 			}
 			before := time.Now()
-			if err = pair.Chunks.Upsert(batch); err != nil {
-				return err
-			}
-			if err = pair.Paths.Upsert(paths); err != nil {
+			err = db.Tx(ctx, func(tx *sql.Tx) error {
+				for offset := 0; offset < len(batch); offset += 10 {
+					id := count - len(batch) + offset
+					if err := insert(ctx, tx, file(id), id, batch[offset:offset+10]); err != nil {
+						return err
+					}
+				}
+				return nil
+			})
+			if err != nil {
 				return err
 			}
 			writes += time.Since(before)
@@ -172,23 +170,15 @@ func run() error {
 				log.Printf("stored %d chunks, sampled peak RSS %d MiB", count, peak.Load()>>20)
 			}
 		}
+		if err = db.Close(); err != nil {
+			return err
+		}
 		before := time.Now()
-		if err = pair.Chunks.Optimize(); err != nil {
-			return err
-		}
-		if err = pair.Paths.Optimize(); err != nil {
-			return err
-		}
-		if err = pair.Close(); err != nil {
-			return err
-		}
-		pair = nil
-		optimize := time.Since(before)
-		before = time.Now()
-		pair, err = vector.Open(dir, "bench", cfg, false)
+		db, err = store.Open(dir)
 		if err != nil {
 			return err
 		}
+		pair := vector.New(db, "bench", dims, *cache)
 		reopen := time.Since(before)
 		var disk int64
 		filepath.Walk(dir, func(_ string, info os.FileInfo, e error) error {
@@ -202,10 +192,10 @@ func run() error {
 			files[j] = int64(j + 1)
 		}
 		before = time.Now()
-		if _, err = pair.Chunks.Search(ctx, vectors[0], files, top, *ef, false); err != nil {
+		if _, err = pair.Chunks.Search(ctx, vectors[0], files, top); err != nil {
 			return err
 		}
-		write(record{"rows": count, "path_rows": count / 10, "wall_s": time.Since(start).Seconds(), "upsert_s": writes.Seconds(), "optimize_s": optimize.Seconds(), "reopen_ms": reopen.Milliseconds(), "first_query_ms": time.Since(before).Milliseconds(), "disk_bytes": disk, "peak_rss": peak.Load()})
+		write(record{"rows": count, "path_rows": count / 10, "wall_s": time.Since(start).Seconds(), "upsert_s": writes.Seconds(), "reopen_ms": reopen.Milliseconds(), "first_query_ms": time.Since(before).Milliseconds(), "disk_bytes": disk, "peak_rss": peak.Load()})
 		for _, size := range slices.Sorted(maps.Keys(truthByScope)) {
 			answers := truthByScope[size]
 			if answers == nil {
@@ -213,7 +203,7 @@ func run() error {
 			}
 			recall10, recall30 := 0, 0
 			for j, q := range vectors {
-				got, err := pair.Chunks.Search(ctx, q, files[:size], top, *ef, false)
+				got, err := pair.Chunks.Search(ctx, q, files[:size], top)
 				if err != nil {
 					return err
 				}
@@ -234,7 +224,7 @@ func run() error {
 			}
 			write(record{"rows": count, "files": size, "recall10": float64(recall10) / float64(*queries*10), "recall30": float64(recall30) / float64(*queries*30)})
 		}
-		for _, n := range []int{1, 4, 8} {
+		for _, n := range []int{1, 3} {
 			samples := make([]float64, *iterations)
 			var g sync.WaitGroup
 			var failures atomic.Int32
@@ -243,7 +233,7 @@ func run() error {
 				g.Go(func() {
 					for j := worker; j < *iterations; j += n {
 						begin := time.Now()
-						hits, e := pair.Chunks.Search(ctx, vectors[j%len(vectors)], files, top, *ef, false)
+						hits, e := pair.Chunks.Search(ctx, vectors[j%len(vectors)], files, top)
 						if e != nil || len(hits) != top {
 							failures.Add(1)
 						}
@@ -254,16 +244,34 @@ func run() error {
 			g.Wait()
 			slices.Sort(samples)
 			at := func(p float64) float64 { return samples[int(math.Round(p*float64(len(samples)-1)))] }
-			write(record{"rows": count, "parallel": n, "n": *iterations, "failures": failures.Load(), "p50_ms": at(.5), "p95_ms": at(.95), "p99_ms": at(.99), "qps": float64(*iterations) / time.Since(start).Seconds(), "peak_rss": peak.Load()})
+			write(record{"rows": count, "cache": pair.Stats(), "parallel": n, "n": *iterations, "failures": failures.Load(), "p50_ms": at(.5), "p95_ms": at(.95), "p99_ms": at(.99), "qps": float64(*iterations) / time.Since(start).Seconds(), "peak_rss": peak.Load()})
 			if failures.Load() > 0 {
 				return fmt.Errorf("query failures")
 			}
 		}
 		if *mixed {
-			if err := exercise(ctx, pair, files, vectors, truthByScope, *ef); err != nil {
+			if err := exercise(ctx, db, pair, files, vectors, truthByScope); err != nil {
 				return err
 			}
 		}
 	}
 	return nil
+}
+
+// Populate only the tables accessed by vector search, outside the timed reads.
+func insert(ctx context.Context, tx *sql.Tx, fileID int64, first int, vs [][]float32) error {
+	name := key(first)
+	if _, err := tx.ExecContext(ctx, `INSERT INTO blobs(id,name,path,size,kind,language,status,last_seen,updated)
+ VALUES(?,?,'bench',0,'text','go','ready',0,0)`, fileID, name); err != nil {
+		return err
+	}
+	ids := make([]string, len(vs))
+	for j := range ids {
+		ids[j] = key(first + j)
+	}
+	if _, err := tx.ExecContext(ctx, "INSERT INTO chunk_vectors VALUES('bench',?,0,?,?)", fileID, len(vs), vector.Pack(ids, vs)); err != nil {
+		return err
+	}
+	_, err := tx.ExecContext(ctx, "INSERT INTO path_vectors VALUES('bench',?,?)", fileID, vector.Pack([]string{name}, [][]float32{sample(40_000_000 + first)}))
+	return err
 }

@@ -6,7 +6,7 @@ https://github.com/oce-ai/oce/tree/764c0a7abf8cf321a3ed73b1c0a40a2d99a8a9ea
 Licensed under Apache License 2.0.
 
 Changes include a Go implementation, single-user service deployment, PocketBase
-and SQLite persistence, Zvec indexes, optional Redis, and offline reindexing.
+and SQLite persistence, exact vector search, optional Redis, and offline reindexing.
 The API reference in testdata/upstream was generated from the source above.
 This project is independently maintained. The default embedded dashboard is an independent implementation.
 Upstream oce-admin sources and assets are not included in this repository.

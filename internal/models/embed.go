@@ -83,6 +83,9 @@ func (m *Client) Embed(ctx context.Context, texts []string) ([][]float32, error)
 		lo, hi := boundaries[n], boundaries[n+1]
 		if hi == lo+1 {
 			out[n] = results[lo]
+			if err := normalize(out[n], results[lo]); err != nil {
+				return nil, err
+			}
 			continue
 		}
 		pooled := make([]float64, cfg.Dimensions)
@@ -92,20 +95,28 @@ func (m *Client) Embed(ctx context.Context, texts []string) ([][]float32, error)
 				pooled[k] += weight * float64(value)
 			}
 		}
-		norm := 0.0
-		for _, v := range pooled {
-			norm += v * v
-		}
-		norm = math.Sqrt(norm)
-		if norm == 0 {
-			norm = 1
-		}
-		out[n] = make([]float32, len(pooled))
-		for j, value := range pooled {
-			out[n][j] = float32(value / norm)
+		out[n] = make([]float32, cfg.Dimensions)
+		if err := normalize(out[n], pooled); err != nil {
+			return nil, err
 		}
 	}
 	return out, nil
+}
+
+// Normalize after pooling so segment magnitudes retain their original weights.
+func normalize[T float32 | float64](dst []float32, v []T) error {
+	var sum float64
+	for _, x := range v {
+		sum += float64(x) * float64(x)
+	}
+	if sum == 0 || math.IsNaN(sum) || math.IsInf(sum, 0) {
+		return &UpstreamError{"invalid embedding norm"}
+	}
+	norm := math.Sqrt(sum)
+	for j, x := range v {
+		dst[j] = float32(float64(x) / norm)
+	}
+	return nil
 }
 
 func (m *Client) embedBatch(ctx context.Context, texts []string, out [][]float32) error {
