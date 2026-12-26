@@ -1,4 +1,5 @@
 import { workspaceIndex } from './workspaces.js'
+import { retrievalDebug } from './debug.js'
 
 const $ = (id) => document.getElementById(id)
 const content = $('content')
@@ -15,7 +16,8 @@ let key = '',
   page = '概览',
   report = 'API 调用',
   generation = 0,
-  refreshWorkspaces
+  refreshWorkspaces,
+  refreshDebug
 
 $('address').textContent = location.origin
 
@@ -165,6 +167,7 @@ function enterConsole() {
 
 function logout() {
   refreshWorkspaces = null
+  refreshDebug = null
   generation++
   key = ''
   clearRememberedKey()
@@ -1019,11 +1022,13 @@ function maintenance(q) {
   gc.append(gcBody)
 }
 
-const pages = ['概览', '报表', '凭据', '运维', '工作区索引']
+const pages = ['概览', '报表', '凭据', '运维', '工作区索引', '检索调试']
 
 async function show(next) {
   if (next === '工作区索引' && refreshWorkspaces) return refreshWorkspaces()
+  if (next === '检索调试' && refreshDebug) return refreshDebug()
   refreshWorkspaces = null
+  refreshDebug = null
   page = next
   const current = ++generation
   const hours = '?window_hours=' + $('window').value
@@ -1036,6 +1041,11 @@ async function show(next) {
   if (next === '工作区索引') {
     statusMessage('')
     refreshWorkspaces = workspaceIndex(content, request)
+    return
+  }
+  if (next === '检索调试') {
+    statusMessage('')
+    refreshDebug = retrievalDebug(content, request)
     return
   }
   statusMessage('正在读取…')

@@ -103,3 +103,10 @@ POST 和 PATCH 请求使用 JSON。请求体上限为 128 MiB。浏览器跨域�
 - `GET /admin/workspaces` 返回 `workspaces` 数组，按同步时间倒序。每条链只展示当前成员，跨链共享的文件在各链分别计数。未提交到 checkpoint 的上传不在其中。文件总数为已就绪、待索引、失败、缺失、已跳过之和。路径待补是已就绪文件的子集，代码块只计当前生效代。
 - `GET /admin/workspaces/{chain}/files?page=1&status=ready&q=src` 返回 `files`、`total`、`page`、`page_size`。每页 50 条，按路径和 blob 名排序。可选状态为 `ready`、`pending`、`error`、`missing`、`skipped`、`path_pending`。搜索按路径子串匹配，未上传的文件按 blob 名匹配。
 - `PATCH /admin/workspaces/{chain}` 接收 `{"version":1,"workspace":{"project":"demo","branch":"main","worktree":"/code/demo"}}`。版本来自列表，链不存在返回 404，版本过期返回 409。保存仅变更标识，不影响检索范围、同步时间或垃圾回收。
+
+## 检索调试
+
+以下两个接口均需管理密钥，仅供管理面板及诊断排查使用，不会写入生产检索指标（`metrics` 表中的 `search` 记录），也不会修改运行时配置。
+
+- `GET /admin/retrieval/debug` 返回 `workspaces` 工作区列表和当前生效的 `config` 摘要（`default_top_k`、`final_select_k`、`vector_threshold`、`confidence_floor`、`rerank_enabled`、`llm_rerank_enabled`、`query_rewrite_enabled`、`path_index_enabled`、`intent_classification_enabled`、`embed_model`、`rerank_model`、`blocked`）。
+- `POST /admin/retrieval/debug` 接收 `query`（去除首尾空白后 1–16384 个字符）、可选 `chain`（留空时在全部已就绪文件中检索），以及仅本次生效的调优参数：`default_top_k`（1–200）、`final_select_k`（1–50）、`vector_threshold`（0–1）、`confidence_floor`（0–1）、`skip_rerank`（跳过 Rerank 模型调用）、`skip_path_boost`（关闭路径加权）。参数越界返回 422，指定链不存在返回 404。返回 `query`、`scope_size`、`elapsed_ms`、`total_tokens`、`intent`、`intent_source`、`intent_decision_reason`、`path_boosted`、`stages`、`trace`（提取符号、查询变体及各阶段命中数）、`hits`（按最终排序编号的片段明细）和 `formatted_retrieval`（与正式检索一致的格式化输出）。

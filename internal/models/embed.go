@@ -124,11 +124,11 @@ func (m *Client) embedBatch(ctx context.Context, texts []string, out [][]float32
 		return err
 	}
 	if len(res.Data) != len(texts) {
-		return fmt.Errorf("embedding response count %d, expected %d", len(res.Data), len(texts))
+		return &UpstreamError{fmt.Sprintf("embedding response count %d, expected %d", len(res.Data), len(texts))}
 	}
 	for _, r := range res.Data {
 		if r.Index < 0 || r.Index >= len(out) || out[r.Index] != nil || len(r.Embedding) != cfg.Dimensions {
-			return fmt.Errorf("invalid embedding index or dimension, expected %d dimensions", cfg.Dimensions)
+			return &UpstreamError{fmt.Sprintf("invalid embedding index or dimension, expected %d dimensions", cfg.Dimensions)}
 		}
 		out[r.Index] = r.Embedding
 	}

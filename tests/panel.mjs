@@ -71,6 +71,13 @@ export async function checkPanel(page, url, admin, reports) {
     admin,
     page.getByRole('button', { name: '工作区索引' }),
   )
+  await click('检索调试')
+  await page.getByRole('button', { name: '执行检索', exact: true }).waitFor()
+  assert.ok(
+    await page.evaluate(
+      () => document.documentElement.scrollWidth <= innerWidth,
+    ),
+  )
   await click('退出')
   await page.locator('#login').waitFor()
   assert.equal(await page.locator('#key').inputValue(), '')

@@ -22,6 +22,12 @@ import (
 
 var ErrNotReady = errors.New("No active embedding credential or EMBED_API_KEY is configured")
 
+type UpstreamError struct {
+	Msg string
+}
+
+func (e *UpstreamError) Error() string { return e.Msg }
+
 type Usage struct {
 	CredentialID int64  `json:"credential_id"`
 	Kind         string `json:"kind"`
@@ -211,7 +217,7 @@ func (l *limiter) wait(ctx context.Context, cost int) error {
 
 func (e *endpoint) post(ctx context.Context, path string, payload, out any) error {
 	if e.key == "" || e.url == "" {
-		return errors.New("no model credential configured")
+		return &UpstreamError{"no model credential configured"}
 	}
 	data, err := json.Marshal(payload)
 	if err != nil {
@@ -224,7 +230,7 @@ func (e *endpoint) post(ctx context.Context, path string, payload, out any) erro
 	for attempt := 0; ; attempt++ {
 		req, err := http.NewRequestWithContext(ctx, http.MethodPost, target, bytes.NewReader(data))
 		if err != nil {
-			return errors.New("invalid model URL")
+			return &UpstreamError{"invalid model URL"}
 		}
 		req.Header.Set("Authorization", "Bearer "+e.key)
 		req.Header.Set("Content-Type", "application/json")
@@ -233,19 +239,19 @@ func (e *endpoint) post(ctx context.Context, path string, payload, out any) erro
 			if ctx.Err() != nil {
 				return ctx.Err()
 			}
-			return errors.New("model endpoint unavailable")
+			return &UpstreamError{"model endpoint unavailable"}
 		}
 		if res.StatusCode >= 200 && res.StatusCode < 300 {
 			err = json.NewDecoder(io.LimitReader(res.Body, 128<<20)).Decode(out)
 			res.Body.Close()
 			if err != nil {
-				return errors.New("invalid model response")
+				return &UpstreamError{"invalid model response"}
 			}
 			return nil
 		}
 		res.Body.Close()
 		if attempt >= 2 || (res.StatusCode != 429 && (path != "/embeddings" || res.StatusCode < 500)) {
-			return fmt.Errorf("model returned HTTP %d", res.StatusCode)
+			return &UpstreamError{fmt.Sprintf("model returned HTTP %d", res.StatusCode)}
 		}
 		delay := time.Duration(1<<attempt) * 500 * time.Millisecond
 		if path == "/chat/completions" {

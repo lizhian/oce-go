@@ -135,3 +135,38 @@ func (d *DB) WorkspaceFiles(ctx context.Context, gen, chain, filter, search stri
 	}
 	return list, total, rows.Err()
 }
+
+// ReadyFiles returns ready blob IDs across all blobs when chain is empty, or
+// restricted to the given checkpoint chain.
+func (d *DB) ReadyFiles(ctx context.Context, chain string) ([]int64, error) {
+	if chain == "" {
+		return d.IDs(ctx, "SELECT id FROM blobs WHERE status='ready' ORDER BY id")
+	}
+	tx, err := d.Read.BeginTx(ctx, &sql.TxOptions{ReadOnly: true})
+	if err != nil {
+		return nil, err
+	}
+	defer tx.Rollback()
+	var exists bool
+	if err = tx.QueryRowContext(ctx, "SELECT EXISTS (SELECT 1 FROM chains WHERE id=?)", chain).Scan(&exists); err != nil {
+		return nil, err
+	}
+	if !exists {
+		return nil, ErrMissingChain
+	}
+	rows, err := tx.QueryContext(ctx, `SELECT b.id FROM blobs b JOIN chain_members m ON m.name=b.name
+ WHERE m.chain=? AND b.status='ready' ORDER BY b.id`, chain)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var ids []int64
+	for rows.Next() {
+		var id int64
+		if err = rows.Scan(&id); err != nil {
+			return nil, err
+		}
+		ids = append(ids, id)
+	}
+	return ids, rows.Err()
+}

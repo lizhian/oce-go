@@ -311,3 +311,75 @@ func (e *Engine) Retrieve(ctx context.Context, query string, scope store.Scope) 
 	e.Metrics.Search(a)
 	return Result{retrieval.Format(hits), time.Since(start).Milliseconds(), counter.Load()}, nil
 }
+
+type DebugHit struct {
+	Rank    int     `json:"rank"`
+	ID      string  `json:"id"`
+	Name    string  `json:"blob_name"`
+	Path    string  `json:"path"`
+	Start   int     `json:"start"`
+	End     int     `json:"end"`
+	Score   float64 `json:"score"`
+	Content string  `json:"content"`
+}
+
+type DebugResult struct {
+	Query  string               `json:"query"`
+	Scope  int                  `json:"scope_size"`
+	Millis int64                `json:"elapsed_ms"`
+	Tokens int64                `json:"total_tokens"`
+	Intent string               `json:"intent"`
+	Source string               `json:"intent_source"`
+	Reason string               `json:"intent_decision_reason"`
+	Boost  bool                 `json:"path_boosted"`
+	Stages map[string]float64   `json:"stages"`
+	Trace  retrieval.DebugTrace `json:"trace"`
+	Hits   []DebugHit           `json:"hits"`
+	Text   string               `json:"formatted_retrieval"`
+}
+
+// DebugRetrieve executes a diagnostic retrieval without recording search metrics.
+func (e *Engine) DebugRetrieve(ctx context.Context, query, chain string, opts retrieval.DebugOptions) (DebugResult, error) {
+	start := time.Now()
+	state := e.State()
+	if state.Blocked != nil {
+		return DebugResult{}, state.Blocked
+	}
+	files, err := e.DB.ReadyFiles(ctx, chain)
+	if err != nil {
+		return DebugResult{}, err
+	}
+	ctx, counter := models.Meter(ctx)
+	s := retrieval.Searcher{DB: e.DB, Index: e.Index, Gen: e.gen.ID, Models: state.Models}
+	hits, a, trace, err := s.SearchDebug(ctx, query, files, opts)
+	if err != nil {
+		return DebugResult{}, err
+	}
+	items := make([]DebugHit, len(hits))
+	for i, h := range hits {
+		items[i] = DebugHit{
+			Rank:    i + 1,
+			ID:      h.ID,
+			Name:    h.Name,
+			Path:    h.Path,
+			Start:   h.Start,
+			End:     h.End,
+			Score:   h.Score,
+			Content: h.Content,
+		}
+	}
+	return DebugResult{
+		Query:  query,
+		Scope:  a.Scope,
+		Millis: time.Since(start).Milliseconds(),
+		Tokens: counter.Load(),
+		Intent: a.Intent,
+		Source: a.Source,
+		Reason: a.Reason,
+		Boost:  a.PathBoosted,
+		Stages: a.Stages,
+		Trace:  trace,
+		Hits:   items,
+		Text:   retrieval.Format(hits),
+	}, nil
+}

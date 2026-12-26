@@ -33,19 +33,66 @@ type Searcher struct {
 	Models *models.Client
 }
 
+type DebugOptions struct {
+	DefaultTopK     *int
+	FinalSelectK    *int
+	VectorThreshold *float64
+	ConfidenceFloor *float64
+	SkipRerank      bool
+	SkipPathBoost   bool
+}
+
+type DebugTrace struct {
+	Symbols       []string `json:"symbols"`
+	Variants      []string `json:"variants"`
+	PathMatches   int      `json:"path_matches"`
+	DenseCount    int      `json:"dense_count"`
+	ExactCount    int      `json:"exact_count"`
+	FusedCount    int      `json:"fused_count"`
+	RerankedCount int      `json:"reranked_count"`
+	AfterFloor    int      `json:"after_floor_count"`
+	FinalCount    int      `json:"final_count"`
+}
+
 func (s Searcher) Search(ctx context.Context, query string, files []int64) ([]Hit, Audit, error) {
+	hits, a, _, err := s.search(ctx, query, files, DebugOptions{})
+	return hits, a, err
+}
+
+func (s Searcher) SearchDebug(ctx context.Context, query string, files []int64, opts DebugOptions) ([]Hit, Audit, DebugTrace, error) {
+	return s.search(ctx, query, files, opts)
+}
+
+func (s Searcher) search(ctx context.Context, query string, files []int64, opts DebugOptions) ([]Hit, Audit, DebugTrace, error) {
 	started := time.Now()
 	c := s.Models.Cfg
+	if opts.DefaultTopK != nil {
+		c.Search.DefaultTopK = *opts.DefaultTopK
+	}
+	if opts.FinalSelectK != nil {
+		c.Search.FinalSelectK = *opts.FinalSelectK
+	}
+	if opts.VectorThreshold != nil {
+		c.Search.VectorThreshold = *opts.VectorThreshold
+	}
+	if opts.ConfidenceFloor != nil {
+		c.Search.ConfidenceFloor = *opts.ConfidenceFloor
+	}
 	cfg := c.Search
 	a := Audit{Scope: len(files), Stages: map[string]float64{}}
+	trace := DebugTrace{Symbols: []string{}, Variants: []string{}}
 	if c.Monitoring.StoreQueryText {
 		a.Query = query
 	}
 	if len(files) == 0 {
-		return nil, a, nil
+		return nil, a, trace, nil
 	}
 	mark := started
 	stage := func(name string) { a.Stages[name] += float64(time.Since(mark)) / 1e6; mark = time.Now() }
+	extracted := symbols(query)
+	if len(extracted) > 0 {
+		trace.Symbols = slices.Clone(extracted)
+	}
 	d := classify(query)
 	if cfg.IntentClassificationEnabled {
 		a.Intent = d.intent
@@ -64,7 +111,7 @@ func (s Searcher) Search(ctx context.Context, query string, files []int64) ([]Hi
 	if effective == "" {
 		effective = d.intent
 	}
-	a.PathBoosted = cfg.PathIndexEnabled && (a.Intent == "P" || d.intent == "P")
+	a.PathBoosted = !opts.SkipPathBoost && cfg.PathIndexEnabled && (a.Intent == "P" || d.intent == "P")
 	variants := []string{query}
 	if cfg.QueryRewriteEnabled && a.Intent != "C" && a.Intent != "O" {
 		variants = s.Models.Rewrite(ctx, query)
@@ -78,6 +125,9 @@ func (s Searcher) Search(ctx context.Context, query string, files []int64) ([]Hi
 				}
 			}
 		}
+	}
+	if len(variants) > 0 {
+		trace.Variants = slices.Clone(variants)
 	}
 	pathScores := map[string]float64{}
 	if a.PathBoosted {
@@ -99,15 +149,23 @@ func (s Searcher) Search(ctx context.Context, query string, files []int64) ([]Hi
 			}
 		}
 	}
+	trace.PathMatches = len(pathScores)
 	dense, err := s.recall(ctx, c, files, variants)
 	stage("dense")
 	if err != nil && (!a.PathBoosted || len(pathScores) == 0) {
-		return nil, a, err
+		return nil, a, trace, err
 	}
+	seenDense := map[string]bool{}
+	for _, group := range dense {
+		for _, h := range group {
+			seenDense[h.ID] = true
+		}
+	}
+	trace.DenseCount = len(seenDense)
 	var exact []Hit
 	if !a.PathBoosted && len(files) <= cfg.ExactMaxScopeBlobs {
 		timeout, cancel := context.WithTimeout(ctx, time.Duration(cfg.ExactTimeoutSeconds*float64(time.Second)))
-		exact, err = s.DB.Exact(timeout, s.Gen, files, symbols(query), cfg.DefaultTopK)
+		exact, err = s.DB.Exact(timeout, s.Gen, files, extracted, cfg.DefaultTopK)
 		cancel()
 		if err != nil {
 			slog.Warn("exact recall unavailable", "err", err)
@@ -115,11 +173,12 @@ func (s Searcher) Search(ctx context.Context, query string, files []int64) ([]Hi
 		}
 		stage("exact")
 	}
+	trace.ExactCount = len(exact)
 	hits := fuse(dense, cfg)
 	if a.PathBoosted {
 		hits, err = s.boost(ctx, hits, pathScores, cfg.PathBoostWeight)
 		if err != nil {
-			return nil, a, err
+			return nil, a, trace, err
 		}
 	} else {
 		limit := cfg.DefaultTopK
@@ -128,9 +187,13 @@ func (s Searcher) Search(ctx context.Context, query string, files []int64) ([]Hi
 		}
 		hits = mergeExact(hits, exact, effective, cfg.DefaultTopK, limit)
 	}
+	trace.FusedCount = len(hits)
 	stage("fuse")
-	hits = s.Models.Rerank(ctx, query, hits)
-	stage("rerank")
+	if !opts.SkipRerank {
+		hits = s.Models.Rerank(ctx, query, hits)
+		stage("rerank")
+	}
+	trace.RerankedCount = len(hits)
 	biased := func(h Hit) float64 {
 		if a.PathBoosted {
 			return h.Score
@@ -143,14 +206,16 @@ func (s Searcher) Search(ctx context.Context, query string, files []int64) ([]Hi
 		stage("llm_rerank")
 	}
 	if !a.PathBoosted && effective == "S" {
-		promote(query, hits, symbols(query))
+		promote(query, hits, extracted)
 	}
 	hits = slices.DeleteFunc(hits, func(h Hit) bool { return biased(h) < cfg.ConfidenceFloor })
+	trace.AfterFloor = len(hits)
 	hits = selectHits(hits, cfg, a.Intent)
+	trace.FinalCount = len(hits)
 	stage("select")
 	a.Hits = len(hits)
 	a.Latency = float64(time.Since(started)) / 1e6
-	return hits, a, ctx.Err()
+	return hits, a, trace, ctx.Err()
 }
 
 func (s Searcher) recall(ctx context.Context, c config.Config, files []int64, variants []string) ([][]Hit, error) {
