@@ -23,7 +23,7 @@ RERANK_ENABLED=false
 3. Set `EMBED_API_KEY` if your provider requires it. The embedding endpoint must accept batches of strings, `dimensions` and `encoding_format=float`. With the server stopped, run `./oce-go doctor`. This sends a fixed probe and checks the vector length.
 4. Run `./oce-go serve`. In another terminal, `curl http://127.0.0.1:8986/health` should return `{"status":"ok"}`. This is a liveness check. The CLI's `version` command identifies your build. `GET /version` reports the upstream wire version.
 
-For a different data directory, supply the same `--data-dir PATH` to each command. Use one process per directory. Command-line options take precedence over `--env-file`, environment variables, the local `.env` and built-in defaults, in that order. Active database credentials override model settings.
+For a different data directory, supply the same `--data-dir PATH` to each command. Use one process per directory. Command-line options take precedence over `--env-file`, environment variables, the local `.env` and built-in defaults, in that order. Saved console settings override startup values. Active model credentials take precedence over both.
 
 ## Retrieve a small workspace
 
@@ -66,6 +66,8 @@ You can also build from a checkout with `docker compose up -d --build`. The serv
 Current source builds serve the embedded console at [http://127.0.0.1:8986/ui/](http://127.0.0.1:8986/ui/). The original v0.1.0 release predates the console. Build from this branch with `make build` or `docker build -t oce-go:local .`. The default Chinese-language console is maintained in `internal/api/panel/` and requires no frontend build tools or external sites. It uses the same origin, optionally remembers the key in browser storage for 30 days (cleared immediately on logout or expiry), and supports eight reports in a split layout, model credentials, queue maintenance and GC with a preview. Set a separate `ADMIN_API_KEY` if possible. When empty it inherits `API_KEY`. An operator override in `~/.oce-go/ui/index.html` takes priority on restart. PocketBase admin and CRUD routes stay disabled.
 
 The built-in **工作区索引** view filters checkpoints by project, branch and worktree path. Select a workspace to see its indexing progress and filter files by status or path in the detail pane. The original client omits Git metadata, so use **编辑标识** to label a checkpoint manually. Each chain shows only its latest membership. See the [workspace API](docs/api.md#工作区索引).
+
+Open **设置** (Settings) to search all service parameters. Save changes to apply them to new requests and persist them in SQLite. Reset a field and save to restore the startup value. Fields that require a restart or reindex are read-only.
 
 Treat everyone holding the API key as a trusted user. A workspace filter isolates retrieval scopes inside the account. For remote access use a trusted network or a TLS reverse proxy. Set `MONITORING_STORE_QUERY_TEXT=false` to suppress query text in future telemetry. The database and backups contain source and credentials.
 

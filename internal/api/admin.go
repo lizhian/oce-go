@@ -10,6 +10,8 @@ import (
 )
 
 func (s server) admin() {
+	s.add("GET", "/admin/settings", 200, s.settings)
+	s.add("PATCH", "/admin/settings", 200, s.settings)
 	s.add("GET", "/admin/workspaces", 200, s.workspaces)
 	s.add("PATCH", "/admin/workspaces/{chain}", 200, s.labelWorkspace)
 	s.add("GET", "/admin/workspaces/{chain}/files", 200, s.workspaceFiles)
@@ -28,6 +30,25 @@ func (s server) admin() {
 	s.add("GET", "/admin/bench/retrieval-config", 200, s.bench)
 	s.add("POST", "/admin/bench/retrieval-config", 200, s.bench)
 }
+func (s server) settings(r *http.Request) (any, error) {
+	state := s.e.State()
+	if r.Method == "PATCH" {
+		var patch config.Overrides
+		if err := decode(r, &patch); err != nil {
+			return nil, err
+		}
+		if len(patch) == 0 {
+			return nil, &responseError{422, "请提供需要修改的设置"}
+		}
+		next, err := s.e.SaveSettings(r.Context(), patch)
+		if err != nil {
+			return nil, err
+		}
+		state = next
+	}
+	return object{"settings": state.PanelSettings()}, nil
+}
+
 func (s server) credentials(r *http.Request) (any, error) {
 	list, err := s.e.DB.Credentials(r.Context())
 	return object{"credentials": list}, err

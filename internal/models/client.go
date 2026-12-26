@@ -44,6 +44,7 @@ func Meter(ctx context.Context) (context.Context, *atomic.Int64) {
 
 type Client struct {
 	Cfg                                   config.Config
+	active                                map[string]store.Credential
 	embed, rerank, rank, rewriter, intent *endpoint
 	typeSafe                              bool
 	sem                                   chan struct{}
@@ -78,6 +79,16 @@ func New(c config.Config, creds []store.Credential, sink func(Usage)) (*Client, 
 		}
 		active[row.Kind] = row
 	}
+	return newClient(c, active, sink)
+}
+
+// WithSettings keeps the credentials of the running snapshot. Editing settings
+// must not implicitly activate pending changes from the credentials page.
+func (m *Client) WithSettings(c config.Config) (*Client, error) {
+	return newClient(c, m.active, m.usage)
+}
+
+func newClient(c config.Config, active map[string]store.Credential, sink func(Usage)) (*Client, error) {
 	e, r := active["embed"], active["rerank"]
 	if e.Dimensions != nil && *e.Dimensions != c.Embed.Dimensions {
 		return nil, errors.New("embedding credential dimensions do not match EMBED_DIMENSIONS")
@@ -120,7 +131,7 @@ func New(c config.Config, creds []store.Credential, sink func(Usage)) (*Client, 
 		}
 		return &endpoint{id: cr.ID, url: strings.TrimRight(base, "/"), key: key, model: model, client: httpClient, budget: limiter{limit: int(float64(tpm) * 0.9)}}, nil
 	}
-	m := &Client{usage: sink, cache: make(map[string]Prediction), sem: make(chan struct{}, c.Embed.MaxConcurrency)}
+	m := &Client{active: active, usage: sink, cache: make(map[string]Prediction), sem: make(chan struct{}, c.Embed.MaxConcurrency)}
 	var err error
 	m.embed, err = makeEndpoint("embed", c.Embed.Endpoint, c.Embed.APIKey, c.Embed.Model, c.Embed.Proxy, c.Embed.TimeoutSeconds, 0)
 	if err != nil {

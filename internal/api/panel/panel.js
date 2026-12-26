@@ -1,5 +1,6 @@
 import { workspaceIndex } from './workspaces.js'
 import { retrievalDebug } from './debug.js'
+import { settingsView } from './settings.js'
 
 const $ = (id) => document.getElementById(id)
 const content = $('content')
@@ -7,6 +8,9 @@ const dialog = document.querySelector('dialog')
 
 const SVG_NS = 'http://www.w3.org/2000/svg'
 const ICON_PATHS = {
+  search: ['M7.2 11.4a4.2 4.2 0 1 0 0-8.4 4.2 4.2 0 0 0 0 8.4Zm3.2-1 2.9 2.9'],
+  close: ['M4.5 4.5l7 7M11.5 4.5l-7 7'],
+  arrow: ['M3.5 8h9M8.8 4.5 12.5 8l-3.7 3.5'],
   plus: ['M8 3.2v9.6M3.2 8h9.6'],
   reload: ['M13 8a5 5 0 1 1-1.46-3.54L13 6', 'M13 3v3h-3'],
   chevron: ['M4.2 6.2 8 10l3.8-3.8'],
@@ -17,7 +21,8 @@ let key = '',
   report = 'API 调用',
   generation = 0,
   refreshWorkspaces,
-  refreshDebug
+  refreshDebug,
+  refreshSettings
 
 $('address').textContent = location.origin
 
@@ -168,6 +173,7 @@ function enterConsole() {
 function logout() {
   refreshWorkspaces = null
   refreshDebug = null
+  refreshSettings = null
   generation++
   key = ''
   clearRememberedKey()
@@ -1022,13 +1028,15 @@ function maintenance(q) {
   gc.append(gcBody)
 }
 
-const pages = ['概览', '报表', '凭据', '运维', '工作区索引', '检索调试']
+const pages = ['概览', '报表', '凭据', '运维', '工作区索引', '检索调试', '设置']
 
 async function show(next) {
   if (next === '工作区索引' && refreshWorkspaces) return refreshWorkspaces()
   if (next === '检索调试' && refreshDebug) return refreshDebug()
+  if (next === '设置' && refreshSettings) return refreshSettings()
   refreshWorkspaces = null
   refreshDebug = null
+  refreshSettings = null
   page = next
   const current = ++generation
   const hours = '?window_hours=' + $('window').value
@@ -1046,6 +1054,11 @@ async function show(next) {
   if (next === '检索调试') {
     statusMessage('')
     refreshDebug = retrievalDebug(content, request)
+    return
+  }
+  if (next === '设置') {
+    statusMessage('')
+    refreshSettings = settingsView(content, { request, show, el, icon, badge })
     return
   }
   statusMessage('正在读取…')

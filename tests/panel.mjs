@@ -1,4 +1,5 @@
 import { checkWorkspaces } from './workspaces.mjs'
+import { checkSettings } from './settings.mjs'
 import assert from 'node:assert/strict'
 
 export async function checkPanel(page, url, admin, reports) {
@@ -78,6 +79,7 @@ export async function checkPanel(page, url, admin, reports) {
       () => document.documentElement.scrollWidth <= innerWidth,
     ),
   )
+  await checkSettings(page, url, admin)
   await click('退出')
   await page.locator('#login').waitFor()
   assert.equal(await page.locator('#key').inputValue(), '')

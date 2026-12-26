@@ -307,6 +307,18 @@ func TestRetrievalDebug(t *testing.T) {
 		t.Fatalf("expected rerank stage in %+v", res.Stages)
 	}
 
+	// A saved change affects the next search, without request-level overrides.
+	beforeSave := rerankCalls.Load()
+	if w := do("PATCH", "/admin/settings", "admin-key", object{"RERANK_ENABLED": false}); w.Code != 200 {
+		t.Fatal(w.Body.String())
+	}
+	if w := do("POST", "/admin/retrieval/debug", "admin-key", object{"query": "Where is calculate_total defined?", "chain": chain}); w.Code != 200 || rerankCalls.Load() != beforeSave {
+		t.Fatal("disabled reranker was still used", w.Code)
+	}
+	if w := do("PATCH", "/admin/settings", "admin-key", object{"RERANK_ENABLED": nil}); w.Code != 200 {
+		t.Fatal(w.Body.String())
+	}
+
 	// Unscoped run searches all ready blobs (including src/extra.go).
 	runAll := do("POST", "/admin/retrieval/debug", "admin-key", map[string]any{
 		"query": "calculate_total",
@@ -314,6 +326,9 @@ func TestRetrievalDebug(t *testing.T) {
 	})
 	if runAll.Code != 200 {
 		t.Fatalf("all-blobs debug failed: %d %s", runAll.Code, runAll.Body.String())
+	}
+	if rerankCalls.Load() == beforeSave {
+		t.Fatal("reset did not restore the reranker")
 	}
 	var resAll engine.DebugResult
 	if err := json.Unmarshal(runAll.Body.Bytes(), &resAll); err != nil {

@@ -37,6 +37,16 @@ fields = {
     for name in re.findall(r'env:"([A-Z_]+)"', file.read_text(encoding="utf-8"))
 }
 assert fields == documented, fields ^ documented
+panel = Path("internal/api/panel/settings.js").read_text(encoding="utf-8")
+labels = set(re.findall(r"^  ([A-Z_]+): \{", panel, re.MULTILINE))
+assert fields == labels, fields ^ labels
+editable = {
+    name
+    for file in sources
+    for name in re.findall(r'env:"([A-Z_]+)".*apply:"live"', file.read_text(encoding="utf-8"))
+}
+panel_fields = set(re.findall(r"^\| `([A-Z_]+)` .*\| 面板", settings, re.MULTILINE))
+assert editable == panel_fields, editable ^ panel_fields
 print(
     f"Documented {len(expected)} HTTP operations and {len(fields)} environment variables"
 )

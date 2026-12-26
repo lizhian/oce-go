@@ -85,6 +85,19 @@ POST 和 PATCH 请求使用 JSON。请求体上限为 128 MiB。浏览器跨域�
 
 按上游保留 `milvus` 请求字段和向量报表字段。底层数据来自 Zvec。浮点分数、耗时、资源大小、时间戳及不同近似索引的并列顺序可能变化。校验错误会避免回显上传的源码。兼容测试包含上表所有成功路径和选定的错误场景。上游框架对任意畸形 JSON、类型转换或错误详情的每一个分支没有逐一穷举。
 
+## 管理设置
+
+这两个 oce-go 扩展接口都需要管理密钥，无需开启评测开关。
+
+- `GET /admin/settings` 返回 `settings` 数组。每项包含参数名 `key`、分组 `group`、类型 `type`、当前值 `value`、可编辑标志 `editable` 和是否存在面板保存值 `overridden`。数值可带 `min`、`max` 或 `exclusiveMin`。生效方式 `mode` 分为 `live`（即时）、`restart`（需重启）、`reindex`（需重建）、`credential`（凭据覆盖）和 `secret`（脱敏）。
+- `PATCH /admin/settings` 仅提交改动的字段。请按原类型传入 JSON 数字、布尔值或字符串，用 `null` 清除该字段的面板保存值。成功时返回更新后的完整列表。空对象、未知参数、只读参数、类型错误或越界均返回 422。整批校验和数据库事务均成功后才切换运行配置。
+
+例如，修改检索候选数并将重排开关恢复为启动时的配置。
+
+```json
+{"RETRIEVAL_DEFAULT_TOP_K":20,"RERANK_ENABLED":null}
+```
+
 ## 工作区索引
 
 以下为 oce-go 扩展。客户端可在 `POST /checkpoint-blobs` 请求中增加与 `blobs` 同级的 `workspace`，返回值不变。

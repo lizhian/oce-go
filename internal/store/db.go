@@ -52,6 +52,12 @@ func init() {
 		) WITHOUT ROWID`).Execute()
 		return err
 	}, nil, "1798156805_workspace_labels.go")
+	migrations.Register(func(app core.App) error {
+		_, err := app.DB().NewQuery(`CREATE TABLE setting_overrides (
+			key TEXT PRIMARY KEY, value TEXT NOT NULL
+		) WITHOUT ROWID`).Execute()
+		return err
+	}, nil, "1798156806_setting_overrides.go")
 }
 
 type DB struct {

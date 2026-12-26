@@ -150,7 +150,7 @@ func errorDetail(err error) (int, any) {
 		return 404, "[NEEDS_RESET] " + err.Error()
 	case errors.Is(err, store.ErrConflict):
 		return 409, "[CREDENTIAL_CONFLICT] " + err.Error()
-	case errors.Is(err, store.ErrCredential):
+	case errors.Is(err, store.ErrCredential), errors.Is(err, config.ErrSetting):
 		return 422, err.Error()
 	case errors.Is(err, sql.ErrNoRows):
 		return 404, "credential not found"

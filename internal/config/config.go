@@ -20,23 +20,23 @@ import (
 
 type Config struct {
 	Dir        string
-	Host       string `env:"HOST" default:"127.0.0.1"`
-	Port       int    `env:"PORT" default:"8986" ge:"1" le:"65535"`
-	APIKey     string `env:"API_KEY" json:"-"`
-	AdminKey   string `env:"ADMIN_API_KEY" json:"-"`
-	Origins    string `env:"CORS_ORIGINS"`
-	RedisURL   string `env:"REDIS_URL" json:"-"`
-	QueueName  string `env:"REDIS_QUEUE_NAME" default:"oce-go:embed_queue"`
-	HotConfig  string `env:"OCE_BENCH_HOT_CONFIG"`
-	Embed      Embedding
-	Rerank     Rerank
-	LLM        LLM
-	Chunk      Chunking
-	Search     Retrieval
-	Vector     Zvec
-	Worker     Worker
-	Monitoring Monitoring
-	Log        Log
+	Host       string     `env:"HOST" default:"127.0.0.1"`
+	Port       int        `env:"PORT" default:"8986" ge:"1" le:"65535"`
+	APIKey     string     `env:"API_KEY" json:"-"`
+	AdminKey   string     `env:"ADMIN_API_KEY" json:"-"`
+	Origins    string     `env:"CORS_ORIGINS"`
+	RedisURL   string     `env:"REDIS_URL" json:"-"`
+	QueueName  string     `env:"REDIS_QUEUE_NAME" default:"oce-go:embed_queue"`
+	HotConfig  string     `env:"OCE_BENCH_HOT_CONFIG"`
+	Embed      Embedding  `group:"嵌入"`
+	Rerank     Rerank     `group:"API 重排"`
+	LLM        LLM        `group:"LLM"`
+	Chunk      Chunking   `group:"切块"`
+	Search     Retrieval  `group:"检索"`
+	Vector     Zvec       `group:"Zvec"`
+	Worker     Worker     `group:"队列"`
+	Monitoring Monitoring `group:"监控"`
+	Log        Log        `group:"日志"`
 }
 
 func Init(dir string) error {
@@ -92,9 +92,6 @@ func Read(dir, override string) (Config, error) {
 	}
 	if c.Embed.InputOverlapChars >= c.Embed.MaxInputChars {
 		return Config{}, errors.New("EMBED_INPUT_OVERLAP_CHARS must be smaller than EMBED_MAX_INPUT_CHARS")
-	}
-	if c.Embed.Dimensions > 65536 {
-		return Config{}, errors.New("EMBED_DIMENSIONS exceeds 65536")
 	}
 	for name, v := range map[string]string{"EMBED_ENDPOINT": c.Embed.Endpoint, "RERANK_ENDPOINT": c.Rerank.Endpoint, "LLM_BASE_URL": c.LLM.BaseURL, "RETRIEVAL_INTENT_PROVIDER_BASE_URL": c.Search.IntentProviderBaseURL} {
 		if v != "" && !ValidURL(v) {
@@ -163,6 +160,10 @@ func set(f reflect.Value, t reflect.StructTag, raw string) error {
 		}
 		f.SetFloat(x)
 	}
+	return checkRange(t, x)
+}
+
+func checkRange(t reflect.StructTag, x float64) error {
 	for _, op := range []string{"ge", "le", "gt", "lt"} {
 		s := t.Get(op)
 		if s == "" {

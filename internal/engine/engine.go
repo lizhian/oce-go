@@ -30,6 +30,7 @@ var ErrCredential = errors.New("invalid saved model configuration; correct it in
 
 type State struct {
 	Settings   config.Config
+	saved      config.Overrides
 	Models     *models.Client
 	Generation int
 	Blocked    error
@@ -47,6 +48,7 @@ type Engine struct {
 	worker      sync.WaitGroup
 	cancel      context.CancelFunc
 	pathsBuilt  bool
+	base        config.Config
 }
 
 type profile struct {
@@ -72,8 +74,12 @@ func (p profile) vectorConfig() vector.Config {
 
 // Open expects the caller to hold an exclusive data directory lock and
 // initialize the verified Zvec library before accessing any collection.
-func Open(ctx context.Context, c config.Config, db *store.DB, libs *native.Libraries) (*Engine, error) {
-	e := &Engine{DB: db, chunker: chunking.Chunker{Settings: c.Chunk, Languages: libs.Languages}, pathsBuilt: c.Search.PathIndexEnabled}
+func Open(ctx context.Context, base config.Config, db *store.DB, libs *native.Libraries) (*Engine, error) {
+	c, saved, err := db.LoadSettings(ctx, base)
+	if err != nil {
+		return nil, err
+	}
+	e := &Engine{base: base, DB: db, chunker: chunking.Chunker{Settings: c.Chunk, Languages: libs.Languages}, pathsBuilt: c.Search.PathIndexEnabled}
 	e.Metrics = monitoring.Start(db, c)
 	ok := false
 	defer func() {
@@ -86,7 +92,7 @@ func Open(ctx context.Context, c config.Config, db *store.DB, libs *native.Libra
 		return nil, err
 	}
 	m, err := models.New(c, rows, e.Metrics.Token)
-	state := &State{Settings: c}
+	state := &State{Settings: c, saved: saved}
 	if err != nil {
 		// A stale saved credential should never force a manual database edit.
 		// Keep administration available but don't issue any model calls.

@@ -131,6 +131,12 @@ func Run(ctx context.Context, args []string, version, commit string) (err error)
 			return err
 		}
 	}
+	if command == "doctor" || command == "reindex" {
+		cfg, _, err = db.LoadSettings(ctx, cfg)
+		if err != nil {
+			return err
+		}
+	}
 	switch command {
 	case "optimize":
 		return engine.Optimize(ctx, db, root)
