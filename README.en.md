@@ -8,7 +8,7 @@ The service embeds PocketBase, SQLite and Tree-sitter. Go performs exact cosine 
 
 **Upgrading from v0.1.0 requires a one-time rebuild.** Before upgrading an existing instance, stop it and back up the complete data directory including `vectors/`. Run the new `oce-go reindex` offline, then `doctor` and verify an existing checkpoint. Rebuilding calls the embedding provider again and may incur charges. Keep the old binary and backup for rollback.
 
-Content and path vectors share an on-demand LRU cache. Set `VECTOR_CACHE_SIZE_MB=0` to stream all vectors from SQLite. The default budget is 256 MiB. On a single core with 1 GiB, use external model endpoints and one indexing worker.
+Content and path vectors share an on-demand LRU cache. Set `VECTOR_CACHE_SIZE_MB=0` to stream all vectors from SQLite. The default budget is 256 MiB. Each cache hit restarts a 30-minute idle timeout. Set `VECTOR_CACHE_TTL_MINUTES=0` to disable expiration while keeping the size limit. On a single core with 1 GiB, use external model endpoints and one indexing worker.
 
 **Bring an embedding endpoint.** The distribution includes the search code and parsers. Model weights and inference services are separate. Path names, source snippets and queries may be sent to the configured providers. Use trusted endpoints and account for any usage charges.
 

@@ -9,6 +9,7 @@ import (
 	"sync"
 	"testing"
 
+	"github.com/lizhian/oce-go/internal/config"
 	"github.com/lizhian/oce-go/internal/store"
 )
 
@@ -25,7 +26,7 @@ func fixture(t *testing.T) (*store.DB, *Pair) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	return db, New(db, gen.ID, 5, 1)
+	return db, New(db, gen.ID, 5, config.Vector{CacheMB: 1})
 }
 
 func insert(t *testing.T, p *Pair, file int64, vs ...[]float32) {
@@ -73,7 +74,7 @@ func TestCosineScopeAndRestart(t *testing.T) {
 		t.Fatal(err)
 	}
 	defer db.Close()
-	p = New(db, p.gen, 5, 1)
+	p = New(db, p.gen, 5, config.Vector{CacheMB: 1})
 	scope := make([]int64, 100000)
 	for j := range scope {
 		scope[j] = int64(j + 1)
@@ -133,11 +134,11 @@ func TestSharedCacheEvictionAndBypass(t *testing.T) {
 	if len(repeated) != 6 || p.cache.items[key{4, false}] != nil {
 		t.Fatal(repeated)
 	}
-	p.Resize(0)
+	p.Configure(config.Vector{})
 	if got := search(p.Chunks, 1, 2, 3, 4); !slices.Equal(got, repeated) || p.Stats().Used != 0 {
 		t.Fatal(got, p.Stats())
 	}
-	p.Resize(1)
+	p.Configure(config.Vector{CacheMB: 1})
 	if len(search(p.Chunks, 4)) != 3 || len(search(p.Chunks, 4)) != 3 {
 		t.Fatal("incomplete cached file")
 	}

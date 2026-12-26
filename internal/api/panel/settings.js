@@ -322,6 +322,11 @@ const SETTING_META = {
     rangeNote: '0 表示不缓存',
   },
 
+  VECTOR_CACHE_TTL_MINUTES: {
+    label: '向量缓存空闲时间',
+    desc: '按文件和通道计时，每次命中重新计时。到期后再次查询会从 SQLite 读取，后台每 5 分钟清理一次。',
+    rangeNote: '单位为分钟，0 表示只按容量淘汰',
+  },
   VECTOR_CACHE_SIZE_MB: {
     label: '向量缓存容量',
     desc: '内容和路径向量共享的内存缓存上限，单位为 MiB。修改后立即生效。',

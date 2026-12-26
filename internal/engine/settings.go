@@ -38,8 +38,8 @@ func (e *Engine) SaveSettings(ctx context.Context, patch config.Overrides) (*Sta
 	if err = e.DB.SaveSettings(ctx, patch); err != nil {
 		return nil, err
 	}
-	if next.Settings.Vector.CacheMB != e.State().Settings.Vector.CacheMB {
-		e.Index.Resize(c.Vector.CacheMB)
+	if c.Vector != e.State().Settings.Vector {
+		e.Index.Configure(c.Vector)
 	}
 	e.live.Store(&next)
 	return &next, nil

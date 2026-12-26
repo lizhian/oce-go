@@ -10,7 +10,9 @@ import (
 	"fmt"
 	"math"
 	"slices"
+	"time"
 
+	"github.com/lizhian/oce-go/internal/config"
 	"github.com/lizhian/oce-go/internal/store"
 )
 
@@ -105,11 +107,11 @@ type Index struct {
 	paths bool
 }
 
-func New(db *store.DB, gen string, dim, cacheMB int) *Pair {
+func New(db *store.DB, gen string, dim int, cfg config.Vector) *Pair {
 	p := &Pair{db: db, gen: gen, dim: dim, slot: make(chan struct{}, 1)}
 	p.Chunks = &Index{pair: p}
 	p.Paths = &Index{pair: p, paths: true}
-	p.Resize(cacheMB)
+	p.Configure(cfg)
 	return p
 }
 
@@ -129,6 +131,10 @@ func (i *Index) Search(ctx context.Context, q []float32, files []int64, k int) (
 		return nil, ctx.Err()
 	}
 	defer func() { <-p.slot }()
+	// Use one timestamp for the whole lookup pass. Expired files must miss
+	// even between periodic sweeps.
+	now := time.Now()
+	p.cache.expire(now)
 	r := make(ranking, 0, k)
 	missing := make([]int64, 0, len(files))
 	var charged int64
@@ -136,7 +142,7 @@ func (i *Index) Search(ctx context.Context, q []float32, files []int64, k int) (
 		if err := ctx.Err(); err != nil {
 			return nil, err
 		}
-		entry := p.cache.get(key{file, i.paths})
+		entry := p.cache.get(key{file, i.paths}, now)
 		if entry == nil {
 			missing = append(missing, file)
 			continue

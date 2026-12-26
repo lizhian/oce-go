@@ -31,6 +31,7 @@ export async function checkPanel(page, url, admin, reports) {
     if (label === '存储') {
       await page.getByText('向量缓存', { exact: true }).waitFor()
       await page.getByText('文件命中率', { exact: true }).waitFor()
+      await page.getByText('容量淘汰 / 空闲过期', { exact: true }).waitFor()
     }
   }
   assert.equal(reports.size, 8)

@@ -73,7 +73,9 @@ type Retrieval struct {
 	IntentProviderCacheSize      int     `json:"intent_provider_cache_size" env:"RETRIEVAL_INTENT_PROVIDER_CACHE_SIZE" default:"1024" ge:"0" le:"65536" apply:"live"`
 }
 type Vector struct {
-	CacheMB int `json:"cache_size_mb" env:"VECTOR_CACHE_SIZE_MB" default:"256" ge:"0" le:"1048576" apply:"live"`
+	// Largest whole minute count representable by a time.Duration.
+	CacheTTLMinutes int `json:"cache_ttl_minutes" env:"VECTOR_CACHE_TTL_MINUTES" default:"30" ge:"0" le:"153722867" apply:"live"`
+	CacheMB         int `json:"cache_size_mb" env:"VECTOR_CACHE_SIZE_MB" default:"256" ge:"0" le:"1048576" apply:"live"`
 }
 type Worker struct {
 	Enabled     bool `json:"enabled" env:"WORKER_ENABLED" default:"true"`

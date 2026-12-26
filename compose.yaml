@@ -21,6 +21,7 @@ services:
       EMBED_API_KEY:
       EMBED_MODEL:
       EMBED_DIMENSIONS:
+      VECTOR_CACHE_TTL_MINUTES:
       VECTOR_CACHE_SIZE_MB:
       RERANK_ENABLED:
       RERANK_ENDPOINT: ${RERANK_ENDPOINT:-http://host.docker.internal:8994/v1/rerank}

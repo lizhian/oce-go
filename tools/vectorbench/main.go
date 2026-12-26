@@ -23,6 +23,7 @@ import (
 	"sync/atomic"
 	"time"
 
+	"github.com/lizhian/oce-go/internal/config"
 	"github.com/lizhian/oce-go/internal/store"
 	"github.com/lizhian/oce-go/internal/vector"
 	"github.com/shirou/gopsutil/v4/process"
@@ -178,7 +179,7 @@ func run() error {
 		if err != nil {
 			return err
 		}
-		pair := vector.New(db, "bench", dims, *cache)
+		pair := vector.New(db, "bench", dims, config.Vector{CacheMB: *cache, CacheTTLMinutes: 30})
 		reopen := time.Since(before)
 		var disk int64
 		filepath.Walk(dir, func(_ string, info os.FileInfo, e error) error {

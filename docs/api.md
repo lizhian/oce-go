@@ -83,7 +83,7 @@ POST 和 PATCH 请求使用 JSON。请求体上限为 128 MiB。浏览器跨域�
 
 ## 已知边界
 
-按上游保留 `milvus` 请求字段和向量报表字段。`milvus.hnsw_ef_search` 仅供旧评测工具读写，不参与计算。`vector.collections` 返回活动代的向量条数和 FP32 估算字节数。`vector.file_bytes` 包含各代两张向量表的占用，已计入 SQLite 总量。`vector.cache` 返回 `capacity_bytes`、`used_bytes`、`hits`、`misses` 和 `evictions`。计数按文件与通道累计，重启后归零。校验错误会避免回显上传的源码。兼容测试包含上表所有成功路径和选定的错误场景。上游框架对任意畸形 JSON、类型转换或错误详情的每一个分支没有逐一穷举。
+按上游保留 `milvus` 请求字段和向量报表字段。`milvus.hnsw_ef_search` 仅供旧评测工具读写，不参与计算。`vector.collections` 返回活动代的向量条数和 FP32 估算字节数。`vector.file_bytes` 包含各代两张向量表的占用，已计入 SQLite 总量。`vector.cache` 返回 `capacity_bytes`、`used_bytes`、`ttl_minutes`、`hits`、`misses`、`evictions`（容量淘汰）和 `expirations`（空闲过期）。计数按文件与通道累计，重启后归零。校验错误会避免回显上传的源码。兼容测试包含上表所有成功路径和选定的错误场景。上游框架对任意畸形 JSON、类型转换或错误详情的每一个分支没有逐一穷举。
 
 ## 管理设置
 

@@ -93,27 +93,45 @@ func TestAdminSettings(t *testing.T) {
 		for _, f := range out.Settings {
 			result[f["key"].(string)] = f
 		}
-		if len(result) != 87 || len(out.Settings) != len(result) {
+		if len(result) != 88 || len(out.Settings) != len(result) {
 			t.Fatal("missing or duplicate settings", len(result))
 		}
 		return result
 	}
 	const top = "RETRIEVAL_DEFAULT_TOP_K"
 	all := settings("")
+	if all["VECTOR_CACHE_TTL_MINUTES"]["value"] != float64(cfg.Vector.CacheTTLMinutes) {
+		t.Fatal("wrong cache TTL")
+	}
+	settings(`{"VECTOR_CACHE_TTL_MINUTES":0}`)
+	if e.Index.Stats().TTLMinutes != 0 || e.Index.Stats().Capacity != int64(cfg.Vector.CacheMB)<<20 {
+		t.Fatal("TTL did not turn off independently")
+	}
 	settings(`{"VECTOR_CACHE_SIZE_MB":0}`)
 	if e.Index.Stats().Capacity != 0 {
 		t.Fatal("cache did not shut down")
 	}
-	settings(`{"VECTOR_CACHE_SIZE_MB":64}`)
+	settings(`{"VECTOR_CACHE_SIZE_MB":64,"VECTOR_CACHE_TTL_MINUTES":12}`)
 	if e.Index.Stats().Capacity != 64<<20 {
 		t.Fatal("cache resize failed")
 	}
 	request("PATCH", path, cfg.AdminKey, `{"VECTOR_CACHE_SIZE_MB":-1}`, 422)
+	request("PATCH", path, cfg.AdminKey, `{"VECTOR_CACHE_TTL_MINUTES":-1}`, 422)
+	request("PATCH", path, cfg.AdminKey, `{"VECTOR_CACHE_TTL_MINUTES":153722868}`, 422)
+	if e.Index.Stats().TTLMinutes != 12 {
+		t.Fatal("invalid TTL change")
+	}
 	start()
 	if e.Index.Stats().Capacity != 64<<20 {
 		t.Fatal("cache size not persisted")
 	}
-	settings(`{"VECTOR_CACHE_SIZE_MB":null}`)
+	if e.Index.Stats().TTLMinutes != 12 {
+		t.Fatal("cache TTL not persisted")
+	}
+	settings(`{"VECTOR_CACHE_SIZE_MB":null,"VECTOR_CACHE_TTL_MINUTES":null}`)
+	if e.Index.Stats().TTLMinutes != cfg.Vector.CacheTTLMinutes {
+		t.Fatal("cache TTL default not restored")
+	}
 	if e.Index.Stats().Capacity != int64(cfg.Vector.CacheMB)<<20 {
 		t.Fatal("cache default not restored")
 	}

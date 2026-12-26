@@ -67,7 +67,7 @@ func Reindex(ctx context.Context, c config.Config, db *store.DB, lib *native.Lib
 	if err = inventory(ctx, db, g.ID, p, beforeActivation); err != nil {
 		return err
 	}
-	if err = probeIndex(ctx, db, g.ID, vector.New(db, g.ID, p.Dimensions, 0), probe); err != nil {
+	if err = probeIndex(ctx, db, g.ID, vector.New(db, g.ID, p.Dimensions, config.Vector{}), probe); err != nil {
 		return err
 	}
 	if err = db.Activate(ctx, g, true); err != nil {

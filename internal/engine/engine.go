@@ -128,7 +128,7 @@ func Open(ctx context.Context, base config.Config, db *store.DB, libs *native.Li
 			return nil, err
 		}
 	}
-	e.Index = vector.New(db, e.gen.ID, stored.Dimensions, c.Vector.CacheMB)
+	e.Index = vector.New(db, e.gen.ID, stored.Dimensions, c.Vector)
 	if create {
 		if err = db.Activate(ctx, e.gen, false); err != nil {
 			return nil, err
@@ -167,6 +167,7 @@ func Open(ctx context.Context, base config.Config, db *store.DB, libs *native.Li
 	}
 	workers, cancel := context.WithCancel(context.Background())
 	e.cancel = cancel
+	e.worker.Go(func() { e.Index.RunExpiry(workers) })
 	if c.Worker.Enabled {
 		for range min(c.Worker.Concurrency, c.Embed.MaxConcurrency) {
 			e.worker.Go(func() { e.work(workers) })

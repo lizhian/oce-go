@@ -615,7 +615,7 @@ const reports = {
         kpiStrip('向量缓存', [
           { label: '已用 / 上限', value: bytes(cache.used_bytes) + ' / ' + bytes(cache.capacity_bytes) },
           { label: '文件命中率', value: accesses ? (cache.hits / accesses * 100).toFixed(1) + '%' : '—' },
-          { label: '淘汰次数', value: fmt(cache.evictions) },
+          { label: '容量淘汰 / 空闲过期', value: fmt(cache.evictions) + ' / ' + fmt(cache.expirations) },
         ], null, host)
       }
       const split = el('div', null, 'p-grid-2')

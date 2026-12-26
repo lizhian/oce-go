@@ -54,7 +54,7 @@ func Init(dir string) error {
 	}
 	key := make([]byte, 32)
 	rand.Read(key)
-	_, err = fmt.Fprintf(f, "# oce-go service configuration\nAPI_KEY=sk-%s\nADMIN_API_KEY=\nHOST=127.0.0.1\nPORT=8986\nCORS_ORIGINS=\nREDIS_URL=\nEMBED_ENDPOINT=http://127.0.0.1:8994/v1/embeddings\nEMBED_MODEL=f2llm-v2-0.6b\nEMBED_DIMENSIONS=1024\nVECTOR_CACHE_SIZE_MB=256\nRERANK_ENABLED=true\n", hex.EncodeToString(key))
+	_, err = fmt.Fprintf(f, "# oce-go service configuration\nAPI_KEY=sk-%s\nADMIN_API_KEY=\nHOST=127.0.0.1\nPORT=8986\nCORS_ORIGINS=\nREDIS_URL=\nEMBED_ENDPOINT=http://127.0.0.1:8994/v1/embeddings\nEMBED_MODEL=f2llm-v2-0.6b\nEMBED_DIMENSIONS=1024\nVECTOR_CACHE_SIZE_MB=256\nVECTOR_CACHE_TTL_MINUTES=30\nRERANK_ENABLED=true\n", hex.EncodeToString(key))
 	return errors.Join(err, f.Close())
 }
 
